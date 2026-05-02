@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Interview API Workbench</title>
+    <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-mark">AI</span>
+            <div>
+                <strong>Interview Workbench</strong>
+                <small>Phase 1 Core API</small>
+            </div>
+        </div>
+
+        <label class="search">
+            <span>搜索接口</span>
+            <input id="searchInput" type="search" placeholder="例如：创建会话 / 报告 / TTS">
+        </label>
+
+        <nav id="endpointList" class="endpoint-list" aria-label="接口列表"></nav>
+    </aside>
+
+    <main class="workspace">
+        <section class="hero">
+            <div>
+                <p class="eyebrow">Built-in API Workbench</p>
+                <h1>比 Swagger 更适合当前项目的接口测试台</h1>
+                <p class="hero-copy">
+                    面向 AI 面试主链路设计：会话状态、消息流、报告生成、Provider 与语音配置都可以在一个页面里阅读、复制和测试。
+                </p>
+            </div>
+            <div class="base-url-panel">
+                <label for="baseUrl">Base URL</label>
+                <div class="base-url-row">
+                    <input id="baseUrl" value="http://localhost:8080">
+                    <button id="resetBaseUrl" type="button">重置</button>
+                </div>
+            </div>
+        </section>
+
+        <section id="endpointDetail" class="detail" aria-live="polite"></section>
+    </main>
+</div>
+
+<template id="endpointTemplate">
+    <article class="endpoint-detail">
+        <div class="endpoint-head">
+            <div>
+                <div class="method-line">
+                    <span class="method"></span>
+                    <code class="path"></code>
+                </div>
+                <h2 class="title"></h2>
+                <p class="description"></p>
+            </div>
+            <span class="status-pill"></span>
+        </div>
+
+        <div class="panels">
+            <section class="panel">
+                <div class="panel-title">
+                    <h3>请求参数</h3>
+                    <button class="copy-request" type="button">复制 JSON</button>
+                </div>
+                <pre><code class="request-body"></code></pre>
+            </section>
+
+            <section class="panel">
+                <div class="panel-title">
+                    <h3>响应示例</h3>
+                    <button class="copy-response" type="button">复制 JSON</button>
+                </div>
+                <pre><code class="response-body"></code></pre>
+            </section>
+        </div>
+
+        <section class="try-panel">
+            <div class="panel-title">
+                <h3>在线测试</h3>
+                <span>会请求你当前填写的 Base URL</span>
+            </div>
+            <textarea class="try-body" spellcheck="false"></textarea>
+            <div class="actions">
+                <button class="send-request primary" type="button">发送请求</button>
+                <button class="copy-curl" type="button">复制 curl</button>
+                <button class="copy-powershell" type="button">复制 PowerShell</button>
+            </div>
+            <pre class="result"><code>等待请求...</code></pre>
+        </section>
+    </article>
+</template>
+
+<script src="./app.js"></script>
+</body>
+</html>

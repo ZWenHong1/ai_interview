@@ -1,0 +1,61 @@
+spring:
+  application:
+    name: ai_interview
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:1.12.230.94}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:interview_backstage}?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:Interview_backstage}
+    password: ${MYSQL_PASSWORD:mysql_root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:1.12.230.94}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:redis}
+      database: ${REDIS_DATABASE:0}
+  elasticsearch:
+    uris: ${ELASTICSEARCH_URIS:http://127.0.0.1:9200}
+    username: ${ELASTICSEARCH_USERNAME:}
+    password: ${ELASTICSEARCH_PASSWORD:}
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  ai:
+    vectorstore:
+      type: ${SPRING_AI_VECTORSTORE_TYPE:none}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+app:
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+      chat-model: ${OPENAI_CHAT_MODEL:gpt-4.1-mini}
+      embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+      stream-timeout-seconds: ${OPENAI_STREAM_TIMEOUT_SECONDS:120}
+  rag:
+    enabled: ${RAG_ENABLED:false}
+    knowledge-index: ${RAG_KNOWLEDGE_INDEX:ai-interview-knowledge-index}
+    initialize-schema: ${RAG_INITIALIZE_SCHEMA:false}
+  security:
+    jwt-secret: ${JWT_SECRET:ai-interview-enterprise-secret-key-2026}
+    access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:120}

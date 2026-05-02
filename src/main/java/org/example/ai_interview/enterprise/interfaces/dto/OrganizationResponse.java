@@ -1,0 +1,27 @@
+package org.example.ai_interview.enterprise.interfaces.dto;
+
+import java.time.LocalDateTime;
+
+/*
+ * 企业组织响应 DTO。
+ */
+public class OrganizationResponse {
+    private Long id;
+    private String orgCode;
+    private String orgName;
+    private String status;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getOrgCode() { return orgCode; }
+    public void setOrgCode(String orgCode) { this.orgCode = orgCode; }
+    public String getOrgName() { return orgName; }
+    public void setOrgName(String orgName) { this.orgName = orgName; }
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+}

@@ -1,0 +1,26 @@
+package org.example.ai_interview.common.security;
+
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
+/*
+ * 安全上下文工具类。
+ */
+public final class SecurityUtils {
+
+    private SecurityUtils() {
+    }
+
+    public static String currentUsername() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? "anonymous" : authentication.getName();
+    }
+
+    public static String currentRole() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getAuthorities().isEmpty()) {
+            return "ANONYMOUS";
+        }
+        return authentication.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+    }
+}
