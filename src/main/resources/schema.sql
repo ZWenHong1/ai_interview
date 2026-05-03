@@ -626,3 +626,88 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
  3. chunk_index 用于还原原始文档顺序。
  4. metadata_json 用于保存标签、来源、版本等扩展信息。
  */
+
+CREATE TABLE IF NOT EXISTS interview_session_configs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    session_id BIGINT NOT NULL,
+    provider_code VARCHAR(64) NULL,
+    model_name VARCHAR(120) NULL,
+    custom_system_prompt TEXT NULL,
+    custom_follow_up_prompt TEXT NULL,
+    max_follow_up_count INT DEFAULT 10,
+    time_limit_minutes INT DEFAULT 30,
+    scoring_dimensions TEXT NULL,
+    enable_tts TINYINT(1) DEFAULT 0,
+    enable_asr TINYINT(1) DEFAULT 0,
+    tts_voice_id VARCHAR(64) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_session_configs_session FOREIGN KEY (session_id) REFERENCES interview_sessions(id)
+);
+/*
+ interview_session_configs:
+ 1. 存储面试会话的独立配置。
+ 2. 支持不同岗位、不同级别的定制化面试。
+ 3. enable_tts / enable_asr 控制语音能力开关。
+ */
+
+CREATE TABLE IF NOT EXISTS prompt_templates (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    template_code VARCHAR(64) NOT NULL UNIQUE,
+    template_name VARCHAR(120) NOT NULL,
+    category VARCHAR(64) NOT NULL,
+    system_prompt TEXT NOT NULL,
+    user_prompt_template TEXT NOT NULL,
+    version INT NOT NULL DEFAULT 1,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_by BIGINT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+/*
+ prompt_templates:
+ 1. 存储可动态加载的 Prompt 模板。
+ 2. 支持版本管理，方便回滚和 A/B 测试。
+ 3. category 用于区分 FOLLOW_UP / REPORT / ASR 等不同用途。
+ */
+
+CREATE TABLE IF NOT EXISTS interview_recordings (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    session_id BIGINT NOT NULL,
+    recording_type VARCHAR(32) NOT NULL,
+    file_url VARCHAR(512) NOT NULL,
+    file_size BIGINT NULL,
+    duration_seconds INT NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'UPLOADING',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_recordings_session FOREIGN KEY (session_id) REFERENCES interview_sessions(id)
+);
+/*
+ interview_recordings:
+ 1. 存储面试录制文件元数据。
+ 2. 录制文件存储在对象存储（OSS/S3），数据库只保存元数据。
+ 3. recording_type 区分 AUDIO / VIDEO。
+ */
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL,
+    channel VARCHAR(32) NOT NULL,
+    template_code VARCHAR(64) NULL,
+    subject VARCHAR(255) NULL,
+    content TEXT NOT NULL,
+    recipient_email VARCHAR(128) NULL,
+    recipient_phone VARCHAR(32) NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+    error_message TEXT NULL,
+    sent_at TIMESTAMP NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+/*
+ notifications:
+ 1. 存储通知发送记录。
+ 2. channel 支持 EMAIL / SMS / IN_APP 等多种渠道。
+ 3. status 记录 PENDING / SENT / FAILED 等状态。
+ */
