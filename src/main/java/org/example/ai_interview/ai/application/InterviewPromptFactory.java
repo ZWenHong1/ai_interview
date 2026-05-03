@@ -1,6 +1,7 @@
 package org.example.ai_interview.ai.application;
 
 import org.example.ai_interview.knowledge.interfaces.dto.KnowledgeSearchResultItem;
+import org.example.ai_interview.tenant.application.TenantRuntimeConfigService;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -12,25 +13,44 @@ import java.util.stream.Collectors;
  * 面试 Prompt 工厂。
  *
  * CTO 视角：
- * Prompt 组装属于 AI 应用层职责，方便后续迁移到数据库模板或运营后台。
+ * Prompt 组装属于 AI 应用层职责，支持租户级 PROMPT_POLICY 策略覆盖。
  */
 @Component
 public class InterviewPromptFactory {
 
+    private final TenantRuntimeConfigService tenantRuntimeConfigService;
+
+    public InterviewPromptFactory(TenantRuntimeConfigService tenantRuntimeConfigService) {
+        this.tenantRuntimeConfigService = tenantRuntimeConfigService;
+    }
+
     /*
      * 构造追问系统提示词。
+     *
+     * 支持租户级 PROMPT_POLICY 策略覆盖：
+     * - templateOverrides 可按 templateCode 覆盖默认 Prompt
+     * - defaultFollowUpTemplate 可设置全局默认追问模板
      *
      * @param context 追问上下文
      * @return 系统提示词
      */
     public String buildFollowUpSystemPrompt(FollowUpGenerationContext context) {
-        /* 约束模型只返回一句追问，避免输出解释和多段文本。 */
+        /* 获取租户级 Prompt 策略 */
+        Map<String, Object> promptPolicy = tenantRuntimeConfigService.getPromptPolicy();
+
+        /* 检查是否有模板覆盖 */
+        String customPrompt = getCustomPrompt(promptPolicy, "templateOverrides", context.templateName(), "followUpSystem");
+        if (customPrompt != null) {
+            return customPrompt;
+        }
+
+        /* 使用默认追问系统提示词 */
         return """
                 你是一个专业的中文技术面试官。
                 当前岗位：%s
                 当前级别：%s
                 模板名称：%s
-                                
+
                 你的任务是基于最近对话内容，提出下一条自然、专业、单句的追问。
                 约束：
                 1. 只返回一条追问文本，不要返回解释。
@@ -61,17 +81,30 @@ public class InterviewPromptFactory {
     /*
      * 构造报告系统提示词。
      *
+     * 支持租户级 PROMPT_POLICY 策略覆盖：
+     * - templateOverrides 可按 templateCode 覆盖默认 Prompt
+     * - defaultReportTemplate 可设置全局默认报告模板
+     *
      * @param context 报告上下文
      * @return 系统提示词
      */
     public String buildReportSystemPrompt(ReportGenerationContext context) {
-        /* 强制模型输出稳定 JSON，便于解析和落库。 */
+        /* 获取租户级 Prompt 策略 */
+        Map<String, Object> promptPolicy = tenantRuntimeConfigService.getPromptPolicy();
+
+        /* 检查是否有模板覆盖 */
+        String customPrompt = getCustomPrompt(promptPolicy, "templateOverrides", context.templateName(), "reportSystem");
+        if (customPrompt != null) {
+            return customPrompt;
+        }
+
+        /* 使用默认报告系统提示词 */
         return """
                 你是一个专业的中文技术面试评估官。
                 当前岗位：%s
                 当前级别：%s
                 模板名称：%s
-                                
+
                 请基于完整面试消息生成结构化报告，并且必须只返回 JSON。
                 JSON 结构必须严格包含以下字段：
                 {
@@ -91,7 +124,7 @@ public class InterviewPromptFactory {
                   ],
                   "markdownReport": string
                 }
-                                
+
                 约束：
                 1. 只返回 JSON，不要返回解释。
                 2. overallScore 范围 0-100。
@@ -178,5 +211,34 @@ public class InterviewPromptFactory {
     private String safeText(Object value) {
         /* null 统一转空串，避免 prompt 中出现 null 字样污染语义。 */
         return value == null ? "" : String.valueOf(value);
+    }
+
+    /*
+     * 从策略 Map 中获取自定义 Prompt。
+     *
+     * @param policy 策略 Map
+     * @param overridesKey 覆盖键名（如 templateOverrides）
+     * @param templateCode 模板编码
+     * @param promptKey Prompt 键名（如 followUpSystem / reportSystem）
+     * @return 自定义 Prompt，不存在时返回 null
+     */
+    @SuppressWarnings("unchecked")
+    private String getCustomPrompt(Map<String, Object> policy, String overridesKey, String templateCode, String promptKey) {
+        if (policy == null || policy.isEmpty()) {
+            return null;
+        }
+
+        Object overridesObj = policy.get(overridesKey);
+        if (overridesObj instanceof Map<?, ?> overrides) {
+            Object templateObj = overrides.get(templateCode);
+            if (templateObj instanceof Map<?, ?> templateConfig) {
+                Object promptObj = templateConfig.get(promptKey);
+                if (promptObj instanceof String prompt && !prompt.isBlank()) {
+                    return prompt;
+                }
+            }
+        }
+
+        return null;
     }
 }

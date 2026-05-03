@@ -174,9 +174,13 @@ public class KnowledgeApplicationService {
             throw new BusinessException("RAG_DISABLED", "当前未配置 Elasticsearch VectorStore", HttpStatus.BAD_REQUEST);
         }
 
+        /* 应用租户级 KNOWLEDGE_POLICY 策略 */
+        Map<String, Object> knowledgePolicy = tenantRuntimeConfigService.getKnowledgePolicy();
+        int topK = applyKnowledgePolicyTopK(request.getTopK(), knowledgePolicy);
+
         List<Document> documents = vectorStore.get().similaritySearch(SearchRequest.builder()
                 .query(request.getQuery())
-                .topK(request.getTopK())
+                .topK(topK)
                 .build());
 
         List<KnowledgeSearchResultItem> results = new ArrayList<>();
@@ -384,5 +388,26 @@ public class KnowledgeApplicationService {
         } catch (JsonProcessingException exception) {
             throw new BusinessException("INTERNAL_ERROR", "知识元数据序列化失败", HttpStatus.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    /*
+     * 应用租户级 KNOWLEDGE_POLICY 中的 topK 策略。
+     *
+     * @param requestTopK 请求中的 topK
+     * @param knowledgePolicy 知识策略 Map
+     * @return 实际使用的 topK
+     */
+    private int applyKnowledgePolicyTopK(int requestTopK, Map<String, Object> knowledgePolicy) {
+        if (knowledgePolicy == null || knowledgePolicy.isEmpty()) {
+            return requestTopK;
+        }
+
+        Object topKObj = knowledgePolicy.get("topK");
+        if (topKObj instanceof Number policyTopK) {
+            /* 策略 topK 和请求 topK 取较小值，避免超出租户配额 */
+            return Math.min(requestTopK, policyTopK.intValue());
+        }
+
+        return requestTopK;
     }
 }

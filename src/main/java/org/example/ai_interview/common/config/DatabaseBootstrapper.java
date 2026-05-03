@@ -30,6 +30,18 @@ public class DatabaseBootstrapper implements ApplicationRunner {
         ensureColumn("users", "tenant_id", "ALTER TABLE users ADD COLUMN tenant_id BIGINT NULL");
         ensureColumn("organizations", "tenant_id", "ALTER TABLE organizations ADD COLUMN tenant_id BIGINT NULL");
 
+        /* 为业务表补齐 tenant_id，支持全域租户隔离 */
+        ensureColumn("interview_templates", "tenant_id", "ALTER TABLE interview_templates ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("question_banks", "tenant_id", "ALTER TABLE question_banks ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("prompt_configs", "tenant_id", "ALTER TABLE prompt_configs ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("llm_provider_configs", "tenant_id", "ALTER TABLE llm_provider_configs ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("tts_voice_catalog", "tenant_id", "ALTER TABLE tts_voice_catalog ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("audit_logs", "tenant_id", "ALTER TABLE audit_logs ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("interview_sessions", "tenant_id", "ALTER TABLE interview_sessions ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("interview_messages", "tenant_id", "ALTER TABLE interview_messages ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("interview_reports", "tenant_id", "ALTER TABLE interview_reports ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+        ensureColumn("score_items", "tenant_id", "ALTER TABLE score_items ADD COLUMN tenant_id BIGINT NULL COMMENT '所属租户 ID'");
+
         /* 将历史用户数据的 username 回填为 external_id。 */
         jdbcTemplate.update("UPDATE users SET username = external_id WHERE username IS NULL");
 
