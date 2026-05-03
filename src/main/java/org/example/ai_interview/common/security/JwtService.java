@@ -36,6 +36,18 @@ public class JwtService {
      * @return JWT Token
      */
     public String generateAccessToken(String username, String role) {
+        return generateAccessToken(username, role, null);
+    }
+
+    /*
+     * 生成访问令牌。
+     *
+     * @param username 用户名
+     * @param role 角色
+     * @param tenantId 当前租户 ID
+     * @return JWT Token
+     */
+    public String generateAccessToken(String username, String role, Long tenantId) {
         /* 获取当前时间。 */
         Instant now = Instant.now();
 
@@ -44,7 +56,9 @@ public class JwtService {
                 .subject(username)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusSeconds(jwtProperties.getAccessTokenMinutes() * 60)))
-                .claims(Map.of("role", role))
+                .claims(tenantId == null
+                        ? Map.of("role", role)
+                        : Map.of("role", role, "tenantId", tenantId))
                 .signWith(secretKey())
                 .compact();
     }

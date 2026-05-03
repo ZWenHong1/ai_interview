@@ -62,9 +62,11 @@ public class LlmProviderConfigAdminApplicationService {
         LlmProviderConfigEntity entity = new LlmProviderConfigEntity();
         entity.setProviderCode(request.getProviderCode());
         entity.setProviderName(request.getProviderName());
+        entity.setBaseUrl(request.getBaseUrl());
         entity.setDefaultModel(request.getDefaultModel());
         entity.setEnabled(request.getEnabled());
         entity.setPriority(request.getPriority());
+        entity.setConfigJson(request.getConfigJson());
         llmProviderConfigMapper.insert(entity);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "CREATE", "LLM_PROVIDER", String.valueOf(entity.getId()), "创建Provider:" + request.getProviderCode());
         return entity;
@@ -77,9 +79,11 @@ public class LlmProviderConfigAdminApplicationService {
         }
         entity.setProviderCode(request.getProviderCode());
         entity.setProviderName(request.getProviderName());
+        entity.setBaseUrl(request.getBaseUrl());
         entity.setDefaultModel(request.getDefaultModel());
         entity.setEnabled(request.getEnabled());
         entity.setPriority(request.getPriority());
+        entity.setConfigJson(request.getConfigJson());
         llmProviderConfigMapper.updateById(entity);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "UPDATE", "LLM_PROVIDER", String.valueOf(id), "更新Provider:" + request.getProviderCode());
         return entity;

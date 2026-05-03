@@ -40,6 +40,10 @@ public class InterviewTemplateAdminApplicationService {
     public PageResponse<InterviewTemplateEntity> listTemplates(InterviewTemplatePageQuery query) {
         LambdaQueryWrapper<InterviewTemplateEntity> wrapper = new LambdaQueryWrapper<InterviewTemplateEntity>()
                 .orderByDesc(InterviewTemplateEntity::getId);
+        Long tenantId = SecurityUtils.currentTenantId();
+        if (tenantId != null) {
+            wrapper.eq(InterviewTemplateEntity::getTenantId, tenantId);
+        }
         if (StringUtils.hasText(query.getKeyword())) {
             wrapper.and(item -> item.like(InterviewTemplateEntity::getTemplateCode, query.getKeyword())
                     .or().like(InterviewTemplateEntity::getTemplateName, query.getKeyword())
@@ -70,6 +74,7 @@ public class InterviewTemplateAdminApplicationService {
         InterviewTemplateEntity entity = new InterviewTemplateEntity();
         entity.setTemplateCode(request.getTemplateCode());
         entity.setTemplateName(request.getTemplateName());
+        entity.setTenantId(SecurityUtils.currentTenantId());
         entity.setJobRole(request.getJobRole());
         entity.setSeniorityLevel(request.getSeniorityLevel());
         entity.setPromptProfile(request.getPromptProfile());
@@ -84,6 +89,7 @@ public class InterviewTemplateAdminApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("TEMPLATE_NOT_FOUND", "模板不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         entity.setTemplateCode(request.getTemplateCode());
         entity.setTemplateName(request.getTemplateName());
         entity.setJobRole(request.getJobRole());
@@ -100,6 +106,7 @@ public class InterviewTemplateAdminApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("TEMPLATE_NOT_FOUND", "模板不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         return entity;
     }
 
@@ -107,6 +114,7 @@ public class InterviewTemplateAdminApplicationService {
         for (Long id : ids) {
             InterviewTemplateEntity entity = interviewTemplateMapper.selectById(id);
             if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
                 entity.setStatus(status);
                 interviewTemplateMapper.updateById(entity);
             }
@@ -115,9 +123,11 @@ public class InterviewTemplateAdminApplicationService {
     }
 
     public void deleteTemplate(Long id) {
-        if (interviewTemplateMapper.selectById(id) == null) {
+        InterviewTemplateEntity entity = interviewTemplateMapper.selectById(id);
+        if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("TEMPLATE_NOT_FOUND", "模板不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         if (interviewSessionRepository.findSessionCountByTemplateId(id) > 0L) {
             throw new org.example.ai_interview.common.error.BusinessException("TEMPLATE_IN_USE", "模板已被面试会话引用，不能删除", HttpStatus.CONFLICT);
         }
@@ -127,11 +137,22 @@ public class InterviewTemplateAdminApplicationService {
 
     public void deleteTemplates(List<Long> ids) {
         for (Long id : ids) {
+            InterviewTemplateEntity entity = interviewTemplateMapper.selectById(id);
+            if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
+            }
             if (interviewSessionRepository.findSessionCountByTemplateId(id) > 0L) {
                 throw new org.example.ai_interview.common.error.BusinessException("TEMPLATE_IN_USE", "存在被面试会话引用的模板，不能批量删除", HttpStatus.CONFLICT);
             }
         }
         interviewTemplateMapper.deleteByIds(ids);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "BATCH_DELETE", "TEMPLATE", ids.toString(), "批量删除模板");
+    }
+
+    private void verifyTenantAccess(Long entityTenantId) {
+        Long currentTenantId = SecurityUtils.currentTenantId();
+        if (currentTenantId != null && entityTenantId != null && !currentTenantId.equals(entityTenantId)) {
+            throw new org.example.ai_interview.common.error.BusinessException("TENANT_ACCESS_DENIED", "不能访问其他租户的数据", HttpStatus.FORBIDDEN);
+        }
     }
 }

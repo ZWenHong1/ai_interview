@@ -1,5 +1,7 @@
 package org.example.ai_interview.ai.application;
 
+import org.example.ai_interview.knowledge.interfaces.dto.KnowledgeSearchResultItem;
+
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +16,7 @@ public record ReportGenerationContext(
         String templateName,
         String jobRole,
         String seniorityLevel,
-        List<Map<String, Object>> messages
+        List<Map<String, Object>> messages,
+        List<KnowledgeSearchResultItem> knowledgeItems
 ) {
 }

@@ -1,5 +1,7 @@
 package org.example.ai_interview.interview.infrastructure;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -11,6 +13,14 @@ import org.springframework.stereotype.Repository;
  */
 @Repository
 public class InterviewSessionCacheRepository {
+
+    /*
+     * 日志记录器。
+     *
+     * 说明：
+     * Redis 只是辅助缓存，不应让缓存问题静默吞掉排障线索。
+     */
+    private static final Logger log = LoggerFactory.getLogger(InterviewSessionCacheRepository.class);
 
     /*
      * Redis 字符串模板。
@@ -38,7 +48,12 @@ public class InterviewSessionCacheRepository {
      */
     public void cacheStatus(String sessionNo, String status) {
         /* 使用固定 key 方案缓存会话状态，便于后续 WebSocket/SSE 快速读取。 */
-        stringRedisTemplate.opsForValue().set("ai_interview:session_status:" + sessionNo, status);
+        try {
+            stringRedisTemplate.opsForValue().set("ai_interview:session_status:" + sessionNo, status);
+        } catch (Exception exception) {
+            /* Redis 不可用时降级为跳过缓存，不能影响主链路写入。 */
+            log.warn("interview.cache.write.skip sessionNo={} reason={}", sessionNo, exception.getMessage());
+        }
     }
 
     /*
@@ -49,6 +64,12 @@ public class InterviewSessionCacheRepository {
      */
     public String getCachedStatus(String sessionNo) {
         /* 读取状态缓存；如果没有命中，返回 null，由 application 层决定是否回源数据库。 */
-        return stringRedisTemplate.opsForValue().get("ai_interview:session_status:" + sessionNo);
+        try {
+            return stringRedisTemplate.opsForValue().get("ai_interview:session_status:" + sessionNo);
+        } catch (Exception exception) {
+            /* Redis 不可用时回退数据库，不让缓存故障扩大影响面。 */
+            log.warn("interview.cache.read.skip sessionNo={} reason={}", sessionNo, exception.getMessage());
+            return null;
+        }
     }
 }

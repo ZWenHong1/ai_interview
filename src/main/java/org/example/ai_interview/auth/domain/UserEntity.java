@@ -23,6 +23,7 @@ public class UserEntity {
     private String displayName;
     private String role;
     private String status;
+    private Long tenantId;
     private Long organizationId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -41,6 +42,8 @@ public class UserEntity {
     public void setRole(String role) { this.role = role; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
     public Long getOrganizationId() { return organizationId; }
     public void setOrganizationId(Long organizationId) { this.organizationId = organizationId; }
     public LocalDateTime getCreatedAt() { return createdAt; }

@@ -61,6 +61,7 @@ public class AuthController {
                 "username", user.getUsername(),
                 "displayName", user.getDisplayName(),
                 "role", user.getRole(),
+                "tenantId", user.getTenantId(),
                 "authorities", authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).toList()
         ));
     }

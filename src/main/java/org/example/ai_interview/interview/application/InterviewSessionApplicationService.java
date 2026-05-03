@@ -2,6 +2,9 @@ package org.example.ai_interview.interview.application;
 
 import org.example.ai_interview.ai.application.FollowUpGenerationContext;
 import org.example.ai_interview.ai.application.InterviewAiGateway;
+import org.example.ai_interview.knowledge.application.KnowledgeApplicationService;
+import org.example.ai_interview.knowledge.application.KnowledgeAugmentationQuery;
+import org.example.ai_interview.knowledge.interfaces.dto.KnowledgeSearchResultItem;
 import org.example.ai_interview.interview.infrastructure.InterviewMessageRepository;
 import org.example.ai_interview.interview.infrastructure.InterviewSessionCacheRepository;
 import org.example.ai_interview.interview.infrastructure.InterviewSessionRepository;
@@ -60,6 +63,14 @@ public class InterviewSessionApplicationService {
     private final InterviewAiGateway interviewAiGateway;
 
     /*
+     * 知识增强服务。
+     *
+     * 说明：
+     * 负责在追问前补充可选知识上下文；关闭 RAG 时会自动回空。
+     */
+    private final KnowledgeApplicationService knowledgeApplicationService;
+
+    /*
      * 构造面试会话应用服务。
      *
      * @param interviewSessionRepository 会话仓储
@@ -70,7 +81,8 @@ public class InterviewSessionApplicationService {
             InterviewSessionRepository interviewSessionRepository,
             InterviewMessageRepository interviewMessageRepository,
             InterviewSessionCacheRepository interviewSessionCacheRepository,
-            InterviewAiGateway interviewAiGateway
+            InterviewAiGateway interviewAiGateway,
+            KnowledgeApplicationService knowledgeApplicationService
     ) {
         /* 保存会话仓储依赖。 */
         this.interviewSessionRepository = interviewSessionRepository;
@@ -83,6 +95,9 @@ public class InterviewSessionApplicationService {
 
         /* 保存 AI 网关依赖。 */
         this.interviewAiGateway = interviewAiGateway;
+
+        /* 保存知识增强服务依赖。 */
+        this.knowledgeApplicationService = knowledgeApplicationService;
     }
 
     /*
@@ -260,13 +275,24 @@ public class InterviewSessionApplicationService {
         /* 生成 AI 追问消息编号。 */
         String messageNo = "msg-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
 
+        /* 检索与当前岗位和最近对话相关的知识片段。 */
+        List<KnowledgeSearchResultItem> knowledgeItems = knowledgeApplicationService.searchForAugmentation(buildKnowledgeAugmentationQuery(
+                String.valueOf(summary.get("templateId")),
+                String.valueOf(summary.get("jobRole")),
+                String.valueOf(summary.get("seniorityLevel")),
+                String.valueOf(summary.get("templateName")),
+                recentMessages,
+                "followup"
+        ));
+
         /* 调用 AI 网关生成真实追问。 */
         String content = interviewAiGateway.generateFollowUp(new FollowUpGenerationContext(
                 sessionId,
                 String.valueOf(summary.get("templateName")),
                 String.valueOf(summary.get("jobRole")),
                 String.valueOf(summary.get("seniorityLevel")),
-                recentMessages
+                recentMessages,
+                knowledgeItems
         ));
 
         /* 生成模型追踪 ID；当前项目暂无独立调用日志表，先在消息表中记录一次调用标识。 */
@@ -324,6 +350,16 @@ public class InterviewSessionApplicationService {
         StringBuilder finalAnswerBuilder = new StringBuilder();
         AtomicBoolean persisted = new AtomicBoolean(false);
 
+        /* 检索与当前流式追问相关的知识片段。 */
+        List<KnowledgeSearchResultItem> knowledgeItems = knowledgeApplicationService.searchForAugmentation(buildKnowledgeAugmentationQuery(
+                String.valueOf(summary.get("templateId")),
+                String.valueOf(summary.get("jobRole")),
+                String.valueOf(summary.get("seniorityLevel")),
+                String.valueOf(summary.get("templateName")),
+                recentMessages,
+                "followup"
+        ));
+
         /* thinking 事件先行发出，告诉前端模型已经进入分析阶段。 */
         Flux<ServerSentEvent<InterviewStreamEventResponse>> thinkingEvent = Flux.just(
                 sseEvent("thinking", buildStreamEvent("thinking", sessionId, assistantMessageNo, sequenceNo, "模型正在分析候选人回答...", false))
@@ -336,7 +372,8 @@ public class InterviewSessionApplicationService {
                                 String.valueOf(summary.get("templateName")),
                                 String.valueOf(summary.get("jobRole")),
                                 String.valueOf(summary.get("seniorityLevel")),
-                                recentMessages
+                                recentMessages,
+                                knowledgeItems
                         )
                 )
                 .map(chunk -> {
@@ -461,6 +498,34 @@ public class InterviewSessionApplicationService {
 
         /* 兜底按字符串解析。 */
         return Instant.parse(String.valueOf(value));
+    }
+
+    /*
+     * 构造知识检索查询词。
+     *
+     * @param jobRole 岗位
+     * @param seniorityLevel 级别
+     * @param templateName 模板名
+     * @param messages 对话消息
+     * @return 检索查询词
+     */
+    private KnowledgeAugmentationQuery buildKnowledgeAugmentationQuery(
+            String templateCode,
+            String jobRole,
+            String seniorityLevel,
+            String templateName,
+            List<Map<String, Object>> messages,
+            String sceneTag
+    ) {
+        /* 把岗位、级别、模板和最近候选人回答拼成简洁查询串。 */
+        String lastMessageContent = messages.isEmpty() ? "" : String.valueOf(messages.get(messages.size() - 1).get("content"));
+        return new KnowledgeAugmentationQuery(
+                (jobRole + " " + seniorityLevel + " " + templateName + " " + lastMessageContent).trim(),
+                3,
+                templateCode,
+                jobRole,
+                List.of(sceneTag, seniorityLevel == null ? "" : seniorityLevel.toLowerCase())
+        );
     }
 
     /*

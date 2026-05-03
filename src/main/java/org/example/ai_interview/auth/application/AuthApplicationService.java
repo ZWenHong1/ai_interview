@@ -82,11 +82,12 @@ public class AuthApplicationService {
     private AuthTokenResponse buildTokenResponse(UserEntity user) {
         /* 构造认证结果。 */
         AuthTokenResponse response = new AuthTokenResponse();
-        response.setAccessToken(jwtService.generateAccessToken(user.getUsername(), user.getRole()));
+        response.setAccessToken(jwtService.generateAccessToken(user.getUsername(), user.getRole(), user.getTenantId()));
         response.setTokenType("Bearer");
         response.setUsername(user.getUsername());
         response.setDisplayName(user.getDisplayName());
         response.setRole(user.getRole());
+        response.setTenantId(user.getTenantId());
         return response;
     }
 }

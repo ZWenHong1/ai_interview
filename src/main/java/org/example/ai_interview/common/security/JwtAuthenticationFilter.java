@@ -14,6 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 /*
  * JWT 认证过滤器。
@@ -52,15 +53,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Claims claims = jwtService.parseToken(token);
             String username = claims.getSubject();
             String role = String.valueOf(claims.get("role"));
+            Long tenantId = claims.get("tenantId", Long.class);
 
             /* 写入 Spring Security 上下文。 */
-            SecurityContextHolder.getContext().setAuthentication(
-                    new UsernamePasswordAuthenticationToken(
-                            username,
-                            null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                    )
+            UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
+                    username,
+                    null,
+                    List.of(new SimpleGrantedAuthority("ROLE_" + role))
             );
+            authenticationToken.setDetails(Map.of("tenantId", tenantId));
+            SecurityContextHolder.getContext().setAuthentication(authenticationToken);
         } catch (Exception ignored) {
             /* Token 非法时不抛框架异常，交由后续权限链自然拒绝。 */
         }

@@ -10,6 +10,7 @@ public class AuthTokenResponse {
     private String username;
     private String displayName;
     private String role;
+    private Long tenantId;
 
     public String getAccessToken() { return accessToken; }
     public void setAccessToken(String accessToken) { this.accessToken = accessToken; }
@@ -21,4 +22,6 @@ public class AuthTokenResponse {
     public void setDisplayName(String displayName) { this.displayName = displayName; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
 }

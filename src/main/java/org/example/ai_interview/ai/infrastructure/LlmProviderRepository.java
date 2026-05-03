@@ -44,6 +44,7 @@ public class LlmProviderRepository {
                 SELECT
                     provider_code AS providerCode,
                     provider_name AS providerName,
+                    base_url AS baseUrl,
                     default_model AS defaultModel,
                     enabled,
                     priority
@@ -65,6 +66,7 @@ public class LlmProviderRepository {
                 SELECT
                     provider_code AS providerCode,
                     provider_name AS providerName,
+                    base_url AS baseUrl,
                     default_model AS defaultModel,
                     enabled,
                     priority

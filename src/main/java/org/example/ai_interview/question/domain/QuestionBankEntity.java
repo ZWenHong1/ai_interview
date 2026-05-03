@@ -14,6 +14,7 @@ public class QuestionBankEntity {
     @TableId(type = IdType.AUTO)
     private Long id;
     private String questionCode;
+    private Long tenantId;
     private String jobRole;
     private String difficulty;
     private String questionType;
@@ -26,6 +27,8 @@ public class QuestionBankEntity {
     public void setId(Long id) { this.id = id; }
     public String getQuestionCode() { return questionCode; }
     public void setQuestionCode(String questionCode) { this.questionCode = questionCode; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
     public String getJobRole() { return jobRole; }
     public void setJobRole(String jobRole) { this.jobRole = jobRole; }
     public String getDifficulty() { return difficulty; }

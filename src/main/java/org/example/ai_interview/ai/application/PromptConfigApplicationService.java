@@ -41,6 +41,10 @@ public class PromptConfigApplicationService {
     public PageResponse<PromptConfigEntity> listPromptConfigs(PromptConfigPageQuery query) {
         LambdaQueryWrapper<PromptConfigEntity> wrapper = new LambdaQueryWrapper<PromptConfigEntity>()
                 .orderByDesc(PromptConfigEntity::getId);
+        Long tenantId = SecurityUtils.currentTenantId();
+        if (tenantId != null) {
+            wrapper.eq(PromptConfigEntity::getTenantId, tenantId);
+        }
         if (StringUtils.hasText(query.getKeyword())) {
             wrapper.and(item -> item.like(PromptConfigEntity::getPromptCode, query.getKeyword())
                     .or().like(PromptConfigEntity::getPromptName, query.getKeyword())
@@ -68,6 +72,7 @@ public class PromptConfigApplicationService {
         PromptConfigEntity entity = new PromptConfigEntity();
         entity.setPromptCode(request.getPromptCode());
         entity.setPromptName(request.getPromptName());
+        entity.setTenantId(SecurityUtils.currentTenantId());
         entity.setPromptType(request.getPromptType());
         entity.setContent(request.getContent());
         entity.setStatus(request.getStatus());
@@ -81,6 +86,7 @@ public class PromptConfigApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("PROMPT_NOT_FOUND", "Prompt 配置不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         entity.setPromptCode(request.getPromptCode());
         entity.setPromptName(request.getPromptName());
         entity.setPromptType(request.getPromptType());
@@ -96,6 +102,7 @@ public class PromptConfigApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("PROMPT_NOT_FOUND", "Prompt 配置不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         return entity;
     }
 
@@ -103,6 +110,7 @@ public class PromptConfigApplicationService {
         for (Long id : ids) {
             PromptConfigEntity entity = promptConfigMapper.selectById(id);
             if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
                 entity.setStatus(status);
                 promptConfigMapper.updateById(entity);
             }
@@ -115,6 +123,7 @@ public class PromptConfigApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("PROMPT_NOT_FOUND", "Prompt 配置不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         if (interviewTemplateMapper.selectCount(new LambdaQueryWrapper<InterviewTemplateEntity>().eq(InterviewTemplateEntity::getPromptProfile, entity.getPromptCode())) > 0) {
             throw new org.example.ai_interview.common.error.BusinessException("PROMPT_IN_USE", "Prompt 已被模板引用，不能删除", HttpStatus.CONFLICT);
         }
@@ -125,11 +134,21 @@ public class PromptConfigApplicationService {
     public void deletePromptConfigs(List<Long> ids) {
         for (Long id : ids) {
             PromptConfigEntity entity = promptConfigMapper.selectById(id);
+            if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
+            }
             if (entity != null && interviewTemplateMapper.selectCount(new LambdaQueryWrapper<InterviewTemplateEntity>().eq(InterviewTemplateEntity::getPromptProfile, entity.getPromptCode())) > 0) {
                 throw new org.example.ai_interview.common.error.BusinessException("PROMPT_IN_USE", "存在被模板引用的 Prompt，不能批量删除", HttpStatus.CONFLICT);
             }
         }
         promptConfigMapper.deleteByIds(ids);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "BATCH_DELETE", "PROMPT_CONFIG", ids.toString(), "批量删除 Prompt");
+    }
+
+    private void verifyTenantAccess(Long entityTenantId) {
+        Long currentTenantId = SecurityUtils.currentTenantId();
+        if (currentTenantId != null && entityTenantId != null && !currentTenantId.equals(entityTenantId)) {
+            throw new org.example.ai_interview.common.error.BusinessException("TENANT_ACCESS_DENIED", "不能访问其他租户的数据", HttpStatus.FORBIDDEN);
+        }
     }
 }

@@ -33,6 +33,10 @@ public class QuestionBankAdminApplicationService {
     public PageResponse<QuestionBankEntity> listQuestions(QuestionBankPageQuery query) {
         LambdaQueryWrapper<QuestionBankEntity> wrapper = new LambdaQueryWrapper<QuestionBankEntity>()
                 .orderByDesc(QuestionBankEntity::getId);
+        Long tenantId = SecurityUtils.currentTenantId();
+        if (tenantId != null) {
+            wrapper.eq(QuestionBankEntity::getTenantId, tenantId);
+        }
         if (StringUtils.hasText(query.getKeyword())) {
             wrapper.and(item -> item.like(QuestionBankEntity::getQuestionCode, query.getKeyword())
                     .or().like(QuestionBankEntity::getContent, query.getKeyword())
@@ -65,6 +69,7 @@ public class QuestionBankAdminApplicationService {
         }
         QuestionBankEntity entity = new QuestionBankEntity();
         entity.setQuestionCode(request.getQuestionCode());
+        entity.setTenantId(SecurityUtils.currentTenantId());
         entity.setJobRole(request.getJobRole());
         entity.setDifficulty(request.getDifficulty());
         entity.setQuestionType(request.getQuestionType());
@@ -81,6 +86,7 @@ public class QuestionBankAdminApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("QUESTION_NOT_FOUND", "题目不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         entity.setQuestionCode(request.getQuestionCode());
         entity.setJobRole(request.getJobRole());
         entity.setDifficulty(request.getDifficulty());
@@ -98,6 +104,7 @@ public class QuestionBankAdminApplicationService {
         if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("QUESTION_NOT_FOUND", "题目不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         return entity;
     }
 
@@ -105,6 +112,7 @@ public class QuestionBankAdminApplicationService {
         for (Long id : ids) {
             QuestionBankEntity entity = questionBankMapper.selectById(id);
             if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
                 entity.setStatus(status);
                 questionBankMapper.updateById(entity);
             }
@@ -113,15 +121,30 @@ public class QuestionBankAdminApplicationService {
     }
 
     public void deleteQuestion(Long id) {
-        if (questionBankMapper.selectById(id) == null) {
+        QuestionBankEntity entity = questionBankMapper.selectById(id);
+        if (entity == null) {
             throw new org.example.ai_interview.common.error.BusinessException("QUESTION_NOT_FOUND", "题目不存在", HttpStatus.NOT_FOUND);
         }
+        verifyTenantAccess(entity.getTenantId());
         questionBankMapper.deleteById(id);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "DELETE", "QUESTION", String.valueOf(id), "删除题目");
     }
 
     public void deleteQuestions(List<Long> ids) {
+        for (Long id : ids) {
+            QuestionBankEntity entity = questionBankMapper.selectById(id);
+            if (entity != null) {
+                verifyTenantAccess(entity.getTenantId());
+            }
+        }
         questionBankMapper.deleteByIds(ids);
         auditLogApplicationService.record(SecurityUtils.currentUsername(), SecurityUtils.currentRole(), "BATCH_DELETE", "QUESTION", ids.toString(), "批量删除题目");
+    }
+
+    private void verifyTenantAccess(Long entityTenantId) {
+        Long currentTenantId = SecurityUtils.currentTenantId();
+        if (currentTenantId != null && entityTenantId != null && !currentTenantId.equals(entityTenantId)) {
+            throw new org.example.ai_interview.common.error.BusinessException("TENANT_ACCESS_DENIED", "不能访问其他租户的数据", HttpStatus.FORBIDDEN);
+        }
     }
 }

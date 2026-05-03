@@ -11,16 +11,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import reactor.core.publisher.Flux;
 
@@ -209,13 +212,17 @@ class Phase1ApiContractTest {
      */
     @Test
     void streamInterview_shouldReturnSseEvents() throws Exception {
-        mockMvc.perform(post("/api/v1/interview-sessions/session-20260421-000001/messages/stream")
+        MvcResult mvcResult = mockMvc.perform(post("/api/v1/interview-sessions/session-20260421-000001/messages/stream")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "content": "我会先定位慢查询日志，再看执行计划。"
                                 }
                                 """))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        mockMvc.perform(asyncDispatch(mvcResult))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("event:thinking")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("event:answer")))

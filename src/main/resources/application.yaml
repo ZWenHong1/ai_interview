@@ -37,6 +37,9 @@ management:
   endpoint:
     health:
       show-details: always
+  health:
+    elasticsearch:
+      enabled: ${RAG_ENABLED:false}
 
 springdoc:
   swagger-ui:
@@ -52,6 +55,24 @@ app:
       chat-model: ${OPENAI_CHAT_MODEL:gpt-4.1-mini}
       embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
       stream-timeout-seconds: ${OPENAI_STREAM_TIMEOUT_SECONDS:120}
+    openai-response:
+      api-key: ${OPENAI_RESPONSE_API_KEY:${OPENAI_API_KEY:}}
+      base-url: ${OPENAI_RESPONSE_BASE_URL:https://api.openai.com/v1}
+      chat-model: ${OPENAI_RESPONSE_CHAT_MODEL:gpt-4.1-mini}
+      stream-timeout-seconds: ${OPENAI_RESPONSE_STREAM_TIMEOUT_SECONDS:120}
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY:}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      chat-model: ${DEEPSEEK_CHAT_MODEL:deepseek-v4-flash}
+      stream-timeout-seconds: ${DEEPSEEK_STREAM_TIMEOUT_SECONDS:120}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
+      chat-model: ${GEMINI_CHAT_MODEL:gemini-2.5-flash}
+      stream-timeout-seconds: ${GEMINI_STREAM_TIMEOUT_SECONDS:120}
+    routing:
+      default-max-attempts: ${AI_ROUTING_DEFAULT_MAX_ATTEMPTS:2}
+      default-timeout-seconds: ${AI_ROUTING_DEFAULT_TIMEOUT_SECONDS:120}
   rag:
     enabled: ${RAG_ENABLED:false}
     knowledge-index: ${RAG_KNOWLEDGE_INDEX:ai-interview-knowledge-index}

@@ -17,7 +17,6 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
 import reactor.core.publisher.Flux;
@@ -28,10 +27,9 @@ import java.time.Duration;
  * 基于 Spring AI 的 OpenAI 网关实现。
  *
  * CTO 视角：
- * 这是当前项目唯一接触 Spring AI / OpenAI SDK 细节的地方。
- * 其他业务层只看到 InterviewAiGateway 抽象。
+ * 这是项目早期的单 Provider 实现。
+ * 当前多 Provider 路由已经切到 ProviderRoutingInterviewAiGateway，这个类保留作演进参考。
  */
-@Component
 public class OpenAiChatGateway implements InterviewAiGateway {
 
     /*

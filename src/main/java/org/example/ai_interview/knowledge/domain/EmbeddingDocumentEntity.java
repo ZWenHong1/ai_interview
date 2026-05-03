@@ -16,7 +16,11 @@ public class EmbeddingDocumentEntity {
     private String documentCode;
     private String documentType;
     private String title;
+    private Long tenantId;
     private String sourceUri;
+    private String templateCode;
+    private String jobRole;
+    private String tagsJson;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -28,8 +32,16 @@ public class EmbeddingDocumentEntity {
     public void setDocumentType(String documentType) { this.documentType = documentType; }
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
     public String getSourceUri() { return sourceUri; }
     public void setSourceUri(String sourceUri) { this.sourceUri = sourceUri; }
+    public String getTemplateCode() { return templateCode; }
+    public void setTemplateCode(String templateCode) { this.templateCode = templateCode; }
+    public String getJobRole() { return jobRole; }
+    public void setJobRole(String jobRole) { this.jobRole = jobRole; }
+    public String getTagsJson() { return tagsJson; }
+    public void setTagsJson(String tagsJson) { this.tagsJson = tagsJson; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }

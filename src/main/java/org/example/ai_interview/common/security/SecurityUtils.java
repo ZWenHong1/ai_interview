@@ -3,6 +3,8 @@ package org.example.ai_interview.common.security;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Map;
+
 /*
  * 安全上下文工具类。
  */
@@ -22,5 +24,20 @@ public final class SecurityUtils {
             return "ANONYMOUS";
         }
         return authentication.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "");
+    }
+
+    public static Long currentTenantId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null) {
+            return null;
+        }
+        Object details = authentication.getDetails();
+        if (details instanceof Map<?, ?> map) {
+            Object tenantId = map.get("tenantId");
+            if (tenantId instanceof Number number) {
+                return number.longValue();
+            }
+        }
+        return null;
     }
 }

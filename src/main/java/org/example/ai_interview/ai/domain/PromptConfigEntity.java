@@ -15,6 +15,7 @@ public class PromptConfigEntity {
     private Long id;
     private String promptCode;
     private String promptName;
+    private Long tenantId;
     private String promptType;
     private String content;
     private String status;
@@ -26,6 +27,8 @@ public class PromptConfigEntity {
     public void setPromptCode(String promptCode) { this.promptCode = promptCode; }
     public String getPromptName() { return promptName; }
     public void setPromptName(String promptName) { this.promptName = promptName; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
     public String getPromptType() { return promptType; }
     public void setPromptType(String promptType) { this.promptType = promptType; }
     public String getContent() { return content; }

@@ -27,6 +27,8 @@ public class DatabaseBootstrapper implements ApplicationRunner {
         ensureColumn("users", "username", "ALTER TABLE users ADD COLUMN username VARCHAR(64) NULL UNIQUE");
         ensureColumn("users", "password_hash", "ALTER TABLE users ADD COLUMN password_hash VARCHAR(255) NULL");
         ensureColumn("users", "organization_id", "ALTER TABLE users ADD COLUMN organization_id BIGINT NULL");
+        ensureColumn("users", "tenant_id", "ALTER TABLE users ADD COLUMN tenant_id BIGINT NULL");
+        ensureColumn("organizations", "tenant_id", "ALTER TABLE organizations ADD COLUMN tenant_id BIGINT NULL");
 
         /* 将历史用户数据的 username 回填为 external_id。 */
         jdbcTemplate.update("UPDATE users SET username = external_id WHERE username IS NULL");

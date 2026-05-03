@@ -87,6 +87,150 @@ CREATE TABLE IF NOT EXISTS sys_role_permission_rel (
  3. 这是后台菜单控制、接口控制和细粒度授权的核心关系表。
  */
 
+CREATE TABLE IF NOT EXISTS sys_menus (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    parent_id BIGINT NOT NULL DEFAULT 0,
+    menu_code VARCHAR(64) NOT NULL UNIQUE,
+    menu_name VARCHAR(120) NOT NULL,
+    menu_type VARCHAR(32) NOT NULL,
+    route_path VARCHAR(255) NOT NULL,
+    route_name VARCHAR(120) NOT NULL,
+    component_path VARCHAR(255) NULL,
+    redirect_path VARCHAR(255) NULL,
+    icon VARCHAR(64) NULL,
+    permission_code VARCHAR(64) NULL,
+    sort_order INT NOT NULL DEFAULT 100,
+    hidden TINYINT(1) NOT NULL DEFAULT 0,
+    keep_alive TINYINT(1) NOT NULL DEFAULT 0,
+    always_show TINYINT(1) NOT NULL DEFAULT 0,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+/*
+ sys_menus:
+ 1. 存储后台菜单、目录、按钮的统一主数据。
+ 2. parent_id 用于构建树形菜单；根节点统一使用 0。
+ 3. menu_code 是菜单稳定编码，用于角色绑定、初始化脚本和前端路由识别。
+ 4. menu_type 约定为 CATALOG / MENU / BUTTON，分别表示目录、页面菜单、按钮或动作节点。
+ 5. route_path / route_name / component_path / redirect_path 用于驱动前端动态路由。
+ 6. icon / hidden / keep_alive / always_show 对应前端菜单元信息。
+ 7. permission_code 允许将按钮菜单与细粒度权限点做稳定关联。
+ 8. sort_order 用于同级菜单排序，数字越小越靠前。
+ */
+
+CREATE TABLE IF NOT EXISTS sys_role_menu_rel (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    role_id BIGINT NOT NULL,
+    menu_id BIGINT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_sys_role_menu_rel UNIQUE (role_id, menu_id),
+    CONSTRAINT fk_sys_role_menu_rel_role FOREIGN KEY (role_id) REFERENCES sys_roles(id),
+    CONSTRAINT fk_sys_role_menu_rel_menu FOREIGN KEY (menu_id) REFERENCES sys_menus(id)
+);
+/*
+ sys_role_menu_rel:
+ 1. 存储角色与菜单的绑定关系。
+ 2. 这张表决定当前角色能看到哪些目录和页面菜单。
+ 3. 菜单可见性和 permission 按钮控制拆表管理，避免把导航和操作权限混为一谈。
+ */
+
+CREATE TABLE IF NOT EXISTS tenants (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    tenant_code VARCHAR(64) NOT NULL UNIQUE,
+    tenant_name VARCHAR(120) NOT NULL,
+    package_name VARCHAR(64) NOT NULL,
+    contact_name VARCHAR(80) NULL,
+    contact_phone VARCHAR(32) NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    expires_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+/*
+ tenants:
+ 1. 存储租户主数据，是未来 SaaS 多租户隔离的顶层实体。
+ 2. tenant_code 是跨系统和配置中心使用的稳定租户编码。
+ 3. package_name 表示套餐或版本，用于后续做能力开关和计费分层。
+ 4. contact_name / contact_phone 用于租户商务和运维联系信息。
+ 5. expires_at 用于支持租户到期控制和续费策略。
+ */
+
+CREATE TABLE IF NOT EXISTS tenant_user_rel (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    tenant_id BIGINT NOT NULL,
+    user_id BIGINT NOT NULL,
+    is_default TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uk_tenant_user_rel UNIQUE (tenant_id, user_id),
+    CONSTRAINT fk_tenant_user_rel_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id),
+    CONSTRAINT fk_tenant_user_rel_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+/*
+ tenant_user_rel:
+ 1. 存储用户与租户的关联关系。
+ 2. 一个人理论上可被授权到多个租户，这张表是未来多租户管理员切换租户的基础。
+ 3. is_default 表示用户登录后优先进入的默认租户。
+ */
+
+CREATE TABLE IF NOT EXISTS tenant_configs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    tenant_id BIGINT NOT NULL,
+    config_code VARCHAR(64) NOT NULL,
+    config_name VARCHAR(120) NOT NULL,
+    config_value_json JSON NULL,
+    status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT uk_tenant_configs UNIQUE (tenant_id, config_code),
+    CONSTRAINT fk_tenant_configs_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id)
+);
+/*
+ tenant_configs:
+ 1. 存储租户级配置项。
+ 2. config_code 是租户配置的稳定键，例如 AI_PROVIDER_POLICY / RAG_SWITCH / BRAND_THEME。
+ 3. config_value_json 允许保存结构化配置，避免为每个租户选项单独建表。
+ 4. status 用于配置发布、停用和灰度控制。
+ */
+
+SET @users_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'users'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @users_tenant_id_sql = IF(
+    @users_tenant_id_column_exists = 0,
+    'ALTER TABLE users ADD COLUMN tenant_id BIGINT NULL COMMENT ''用户默认租户 ID；用于后台和未来 SaaS 隔离入口''',
+    'SELECT 1'
+);
+PREPARE users_tenant_id_stmt FROM @users_tenant_id_sql;
+EXECUTE users_tenant_id_stmt;
+DEALLOCATE PREPARE users_tenant_id_stmt;
+
+SET @organizations_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'organizations'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @organizations_tenant_id_sql = IF(
+    @organizations_tenant_id_column_exists = 0,
+    'ALTER TABLE organizations ADD COLUMN tenant_id BIGINT NULL COMMENT ''所属租户 ID；用于未来实现一租户多组织''',
+    'SELECT 1'
+);
+PREPARE organizations_tenant_id_stmt FROM @organizations_tenant_id_sql;
+EXECUTE organizations_tenant_id_stmt;
+DEALLOCATE PREPARE organizations_tenant_id_stmt;
+/*
+ users / organizations schema evolve:
+ 1. 先为 users 和 organizations 增加 tenant_id，作为未来多租户逐步落地的第一层入口。
+ 2. 当前不一次性给所有业务表补 tenant_id，是为了避免在主链路稳定阶段引入过大范围的兼容风险。
+ 3. 后续当 tenant 数据范围策略稳定后，再按业务表重要性逐批推进。
+ */
+
 CREATE TABLE IF NOT EXISTS interview_templates (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     template_code VARCHAR(64) NOT NULL UNIQUE,
@@ -105,6 +249,22 @@ CREATE TABLE IF NOT EXISTS interview_templates (
  3. job_role / seniority_level 用于模板筛选与 Prompt 编排。
  */
 
+SET @interview_templates_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'interview_templates'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @interview_templates_tenant_id_sql = IF(
+    @interview_templates_tenant_id_column_exists = 0,
+    'ALTER TABLE interview_templates ADD COLUMN tenant_id BIGINT NULL COMMENT ''所属租户 ID；用于模板按租户隔离''',
+    'SELECT 1'
+);
+PREPARE interview_templates_tenant_id_stmt FROM @interview_templates_tenant_id_sql;
+EXECUTE interview_templates_tenant_id_stmt;
+DEALLOCATE PREPARE interview_templates_tenant_id_stmt;
+
 CREATE TABLE IF NOT EXISTS llm_provider_configs (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     provider_code VARCHAR(64) NOT NULL UNIQUE,
@@ -121,6 +281,44 @@ CREATE TABLE IF NOT EXISTS llm_provider_configs (
  2. provider_code 用于 AI 网关路由。
  3. default_model 是当前 Provider 的默认模型选择。
  4. enabled / priority 支撑后台启停和优先级控制。
+ */
+
+SET @llm_provider_base_url_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'llm_provider_configs'
+      AND COLUMN_NAME = 'base_url'
+);
+SET @llm_provider_base_url_sql = IF(
+    @llm_provider_base_url_column_exists = 0,
+    'ALTER TABLE llm_provider_configs ADD COLUMN base_url VARCHAR(255) NULL COMMENT ''Provider 基础地址；用于 OpenAI / OpenAI-Response / Gemini 等不同协议路由''',
+    'SELECT 1'
+);
+PREPARE llm_provider_base_url_stmt FROM @llm_provider_base_url_sql;
+EXECUTE llm_provider_base_url_stmt;
+DEALLOCATE PREPARE llm_provider_base_url_stmt;
+
+SET @llm_provider_config_json_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'llm_provider_configs'
+      AND COLUMN_NAME = 'config_json'
+);
+SET @llm_provider_config_json_sql = IF(
+    @llm_provider_config_json_column_exists = 0,
+    'ALTER TABLE llm_provider_configs ADD COLUMN config_json JSON NULL COMMENT ''Provider 扩展配置 JSON；用于保存超时、重试、日志开关等非敏感参数''',
+    'SELECT 1'
+);
+PREPARE llm_provider_config_json_stmt FROM @llm_provider_config_json_sql;
+EXECUTE llm_provider_config_json_stmt;
+DEALLOCATE PREPARE llm_provider_config_json_stmt;
+/*
+ llm_provider_configs schema evolve:
+ 1. base_url 用于支持多 Provider 协议路由，避免把地址写死在代码里。
+ 2. config_json 用于保存 timeoutSeconds、maxAttempts、logRequests 等可扩展非敏感策略。
+ 3. 使用 IF NOT EXISTS 保证已存在环境可以安全重复执行，不破坏现有数据。
  */
 
 CREATE TABLE IF NOT EXISTS tts_voice_catalog (
@@ -253,6 +451,22 @@ CREATE TABLE IF NOT EXISTS question_banks (
  3. question_type / difficulty 支撑模板选题与后台筛选。
  */
 
+SET @question_banks_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'question_banks'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @question_banks_tenant_id_sql = IF(
+    @question_banks_tenant_id_column_exists = 0,
+    'ALTER TABLE question_banks ADD COLUMN tenant_id BIGINT NULL COMMENT ''所属租户 ID；用于题库按租户隔离''',
+    'SELECT 1'
+);
+PREPARE question_banks_tenant_id_stmt FROM @question_banks_tenant_id_sql;
+EXECUTE question_banks_tenant_id_stmt;
+DEALLOCATE PREPARE question_banks_tenant_id_stmt;
+
 CREATE TABLE IF NOT EXISTS prompt_configs (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     prompt_code VARCHAR(64) NOT NULL UNIQUE,
@@ -269,6 +483,22 @@ CREATE TABLE IF NOT EXISTS prompt_configs (
  2. prompt_type 区分 FOLLOW_UP / REPORT 等不同用途。
  3. content 为当前可编辑 Prompt 文本。
  */
+
+SET @prompt_configs_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'prompt_configs'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @prompt_configs_tenant_id_sql = IF(
+    @prompt_configs_tenant_id_column_exists = 0,
+    'ALTER TABLE prompt_configs ADD COLUMN tenant_id BIGINT NULL COMMENT ''所属租户 ID；用于 Prompt 配置按租户隔离''',
+    'SELECT 1'
+);
+PREPARE prompt_configs_tenant_id_stmt FROM @prompt_configs_tenant_id_sql;
+EXECUTE prompt_configs_tenant_id_stmt;
+DEALLOCATE PREPARE prompt_configs_tenant_id_stmt;
 
 CREATE TABLE IF NOT EXISTS audit_logs (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -304,6 +534,77 @@ CREATE TABLE IF NOT EXISTS embedding_documents (
  2. document_code 是文档稳定编码，供导入任务和检索结果关联使用。
  3. document_type 用于区分 resume / jd / knowledge / question 等来源。
  4. source_uri 用于记录对象存储地址、文件路径或原始来源链接。
+ */
+
+SET @embedding_documents_template_code_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'embedding_documents'
+      AND COLUMN_NAME = 'template_code'
+);
+SET @embedding_documents_template_code_sql = IF(
+    @embedding_documents_template_code_column_exists = 0,
+    'ALTER TABLE embedding_documents ADD COLUMN template_code VARCHAR(64) NULL COMMENT ''模板编码；用于按模板过滤知识源''',
+    'SELECT 1'
+);
+PREPARE embedding_documents_template_code_stmt FROM @embedding_documents_template_code_sql;
+EXECUTE embedding_documents_template_code_stmt;
+DEALLOCATE PREPARE embedding_documents_template_code_stmt;
+
+SET @embedding_documents_job_role_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'embedding_documents'
+      AND COLUMN_NAME = 'job_role'
+);
+SET @embedding_documents_job_role_sql = IF(
+    @embedding_documents_job_role_column_exists = 0,
+    'ALTER TABLE embedding_documents ADD COLUMN job_role VARCHAR(120) NULL COMMENT ''岗位编码或岗位名；用于按岗位过滤知识源''',
+    'SELECT 1'
+);
+PREPARE embedding_documents_job_role_stmt FROM @embedding_documents_job_role_sql;
+EXECUTE embedding_documents_job_role_stmt;
+DEALLOCATE PREPARE embedding_documents_job_role_stmt;
+
+SET @embedding_documents_tags_json_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'embedding_documents'
+      AND COLUMN_NAME = 'tags_json'
+);
+SET @embedding_documents_tags_json_sql = IF(
+    @embedding_documents_tags_json_column_exists = 0,
+    'ALTER TABLE embedding_documents ADD COLUMN tags_json JSON NULL COMMENT ''标签 JSON；用于按标签过滤知识源''',
+    'SELECT 1'
+);
+PREPARE embedding_documents_tags_json_stmt FROM @embedding_documents_tags_json_sql;
+EXECUTE embedding_documents_tags_json_stmt;
+DEALLOCATE PREPARE embedding_documents_tags_json_stmt;
+
+SET @embedding_documents_tenant_id_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'embedding_documents'
+      AND COLUMN_NAME = 'tenant_id'
+);
+SET @embedding_documents_tenant_id_sql = IF(
+    @embedding_documents_tenant_id_column_exists = 0,
+    'ALTER TABLE embedding_documents ADD COLUMN tenant_id BIGINT NULL COMMENT ''所属租户 ID；用于知识文档按租户隔离''',
+    'SELECT 1'
+);
+PREPARE embedding_documents_tenant_id_stmt FROM @embedding_documents_tenant_id_sql;
+EXECUTE embedding_documents_tenant_id_stmt;
+DEALLOCATE PREPARE embedding_documents_tenant_id_stmt;
+/*
+ embedding_documents schema evolve:
+ 1. template_code 支持将知识源绑定到特定模板。
+ 2. job_role 支持按岗位隔离召回范围。
+ 3. tags_json 支持按场景、级别、主题做多标签过滤。
+ 4. tenant_id 支持知识文档按租户隔离，避免不同企业之间共享私有知识。
  */
 
 CREATE TABLE IF NOT EXISTS knowledge_chunks (

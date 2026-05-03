@@ -15,6 +15,7 @@ public class OrganizationEntity {
     private Long id;
     private String orgCode;
     private String orgName;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -24,6 +25,8 @@ public class OrganizationEntity {
     public void setOrgCode(String orgCode) { this.orgCode = orgCode; }
     public String getOrgName() { return orgName; }
     public void setOrgName(String orgName) { this.orgName = orgName; }
+    public Long getTenantId() { return tenantId; }
+    public void setTenantId(Long tenantId) { this.tenantId = tenantId; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
