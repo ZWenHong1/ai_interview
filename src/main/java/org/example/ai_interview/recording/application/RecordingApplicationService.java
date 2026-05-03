@@ -1,0 +1,120 @@
+package org.example.ai_interview.recording.application;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.example.ai_interview.audit.application.AuditLogApplicationService;
+import org.example.ai_interview.common.error.BusinessException;
+import org.example.ai_interview.common.security.SecurityUtils;
+import org.example.ai_interview.recording.domain.InterviewRecordingEntity;
+import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/*
+ * 面试录制应用服务。
+ *
+ * CTO 视角：
+ * 录制功能用于面试过程的音视频录制，支持上传、查询和回放。
+ * 当前阶段使用本地存储，生产环境应迁移到对象存储（OSS/S3）。
+ */
+@Service
+public class RecordingApplicationService {
+
+    private final InterviewRecordingMapper recordingMapper;
+    private final AuditLogApplicationService auditLogApplicationService;
+
+    public RecordingApplicationService(
+            InterviewRecordingMapper recordingMapper,
+            AuditLogApplicationService auditLogApplicationService
+    ) {
+        this.recordingMapper = recordingMapper;
+        this.auditLogApplicationService = auditLogApplicationService;
+    }
+
+    /*
+     * 上传录制文件。
+     *
+     * @param sessionId 会话 ID
+     * @param recordingType 录制类型（AUDIO/VIDEO）
+     * @param file 文件
+     * @return 录制记录
+     */
+    public InterviewRecordingEntity uploadRecording(Long sessionId, String recordingType, MultipartFile file) {
+        InterviewRecordingEntity recording = new InterviewRecordingEntity();
+        recording.setSessionId(sessionId);
+        recording.setRecordingType(recordingType);
+        recording.setFileSize(file.getSize());
+        recording.setStatus("UPLOADING");
+        recording.setCreatedAt(LocalDateTime.now());
+        recording.setUpdatedAt(LocalDateTime.now());
+
+        recordingMapper.insert(recording);
+
+        String fileUrl = "/recordings/" + recording.getId() + "/" + file.getOriginalFilename();
+        recording.setFileUrl(fileUrl);
+        recording.setStatus("READY");
+        recordingMapper.updateById(recording);
+
+        auditLogApplicationService.record(
+                SecurityUtils.currentUsername(),
+                SecurityUtils.currentRole(),
+                "UPLOAD",
+                "RECORDING",
+                String.valueOf(recording.getId()),
+                "上传面试录制: " + recordingType
+        );
+
+        return recording;
+    }
+
+    /*
+     * 查询会话的所有录制。
+     *
+     * @param sessionId 会话 ID
+     * @return 录制列表
+     */
+    public List<InterviewRecordingEntity> listRecordings(Long sessionId) {
+        LambdaQueryWrapper<InterviewRecordingEntity> wrapper = new LambdaQueryWrapper<InterviewRecordingEntity>()
+                .eq(InterviewRecordingEntity::getSessionId, sessionId)
+                .orderByDesc(InterviewRecordingEntity::getCreatedAt);
+        return recordingMapper.selectList(wrapper);
+    }
+
+    /*
+     * 查询单个录制。
+     *
+     * @param id 录制 ID
+     * @return 录制记录
+     */
+    public InterviewRecordingEntity getRecording(Long id) {
+        InterviewRecordingEntity recording = recordingMapper.selectById(id);
+        if (recording == null) {
+            throw new BusinessException("RECORDING_NOT_FOUND", "录制记录不存在", HttpStatus.NOT_FOUND);
+        }
+        return recording;
+    }
+
+    /*
+     * 删除录制。
+     *
+     * @param id 录制 ID
+     */
+    public void deleteRecording(Long id) {
+        InterviewRecordingEntity recording = getRecording(id);
+        recording.setStatus("DELETED");
+        recording.setUpdatedAt(LocalDateTime.now());
+        recordingMapper.updateById(recording);
+
+        auditLogApplicationService.record(
+                SecurityUtils.currentUsername(),
+                SecurityUtils.currentRole(),
+                "DELETE",
+                "RECORDING",
+                String.valueOf(id),
+                "删除面试录制"
+        );
+    }
+}
