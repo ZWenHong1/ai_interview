@@ -1,144 +1,235 @@
 package org.example.ai_interview.tenant.application;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.ai_interview.common.security.SecurityUtils;
-import org.example.ai_interview.tenant.domain.TenantConfigEntity;
-import org.example.ai_interview.tenant.infrastructure.mapper.TenantConfigMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /*
- * 租户运行时配置服务。
+ * 租户运行时配置解析服务。
  *
  * CTO 视角：
- * tenant_configs 只有先被解析成运行时对象，后续 AI 平台和 RAG 才能真正按租户策略生效。
+ * 此服务收敛所有租户级策略的运行时解析，不散落在 Controller 或业务服务中。
+ * 支持的策略：
+ * - AI_PROVIDER_POLICY：Provider 优先级和禁用列表
+ * - PROMPT_POLICY：Prompt 模板选择策略
+ * - KNOWLEDGE_POLICY：知识检索策略
+ * - VOICE_POLICY：语音配置
+ * - BRAND_THEME：品牌主题
  */
 @Service
 public class TenantRuntimeConfigService {
 
-    /*
-     * 租户配置 Mapper。
-     *
-     * 说明：
-     * 负责读取 tenant_configs 中的结构化租户配置。
-     */
-    private final TenantConfigMapper tenantConfigMapper;
+    /* 租户配置应用服务，负责配置的 CRUD 和查询 */
+    private final TenantConfigApplicationService tenantConfigApplicationService;
 
-    /*
-     * JSON 解析器。
-     *
-     * 说明：
-     * 用于把 config_value_json 解析成稳定对象模型。
-     */
+    /* JSON 对象映射器，用于解析策略 JSON */
     private final ObjectMapper objectMapper;
 
     /*
-     * 构造租户运行时配置服务。
+     * 构造函数，依赖注入所需服务。
      *
-     * @param tenantConfigMapper 租户配置 Mapper
-     * @param objectMapper JSON 解析器
+     * @param tenantConfigApplicationService 租户配置应用服务
+     * @param objectMapper JSON 对象映射器
      */
     public TenantRuntimeConfigService(
-            TenantConfigMapper tenantConfigMapper,
+            TenantConfigApplicationService tenantConfigApplicationService,
             ObjectMapper objectMapper
     ) {
-        /* 保存租户配置 Mapper。 */
-        this.tenantConfigMapper = tenantConfigMapper;
+        /* 保存租户配置服务依赖 */
+        this.tenantConfigApplicationService = tenantConfigApplicationService;
 
-        /* 保存 JSON 解析器。 */
+        /* 保存 JSON 映射器依赖 */
         this.objectMapper = objectMapper;
     }
 
     /*
-     * 读取当前租户 AI Provider 策略。
+     * 获取当前租户 ID。
      *
-     * @return 租户 Provider 策略；若未配置则返回 null
+     * @return 租户 ID，未登录时返回 null
      */
-    public TenantAiProviderPolicy loadAiProviderPolicy() {
-        /* 当前请求无租户上下文时，直接返回空策略。 */
-        Long tenantId = SecurityUtils.currentTenantId();
+    private Long getCurrentTenantId() {
+        /* 从安全上下文获取当前租户 ID */
+        return SecurityUtils.currentTenantId();
+    }
+
+    /*
+     * 获取租户配置值 JSON。
+     *
+     * @param configCode 配置编码
+     * @return 配置值 JSON 字符串
+     */
+    private String getConfigValue(String configCode) {
+        /* 获取当前租户 ID */
+        Long tenantId = getCurrentTenantId();
+
+        /* 未登录时返回 null */
         if (tenantId == null) {
             return null;
         }
 
-        /* 查询当前租户的 AI provider 策略配置。 */
-        TenantConfigEntity entity = findActiveConfig(tenantId, "AI_PROVIDER_POLICY");
-        if (entity == null || !StringUtils.hasText(entity.getConfigValueJson())) {
-            return null;
-        }
-
-        try {
-            /* 解析 JSON 策略结构。 */
-            Map<String, Object> value = objectMapper.readValue(entity.getConfigValueJson(), new TypeReference<LinkedHashMap<String, Object>>() {
-            });
-            String primaryProvider = value.get("primaryProvider") == null ? null : String.valueOf(value.get("primaryProvider")).trim().toLowerCase();
-            List<String> fallbackProviders = value.get("fallbackProviders") instanceof List<?> list
-                    ? list.stream().map(String::valueOf).map(item -> item.trim().toLowerCase()).filter(item -> !item.isBlank()).toList()
-                    : List.of();
-            if (!StringUtils.hasText(primaryProvider) && fallbackProviders.isEmpty()) {
-                return null;
-            }
-            return new TenantAiProviderPolicy(primaryProvider, fallbackProviders);
-        } catch (Exception exception) {
-            /* 配置异常时回退到系统默认策略，避免租户错误配置拖垮主链路。 */
-            return null;
-        }
+        /* 从配置服务获取配置值 */
+        return tenantConfigApplicationService.getConfigValue(tenantId, configCode, null);
     }
 
     /*
-     * 判断当前租户 RAG 是否启用。
+     * 获取 AI Provider 策略。
      *
-     * @param globalEnabled 全局 RAG 开关
-     * @return 最终是否启用
+     * JSON 结构示例：
+     * {
+     *   "enabledProviders": ["openai", "deepseek"],
+     *   "disabledProviders": ["gemini"],
+     *   "priorityOverrides": {"deepseek": 10},
+     *   "modelOverrides": {"openai": "gpt-4-turbo"}
+     * }
+     *
+     * @return 策略 Map，未配置时返回空 Map
      */
-    public boolean isTenantRagEnabled(boolean globalEnabled) {
-        /* 全局关闭时，无论租户怎么配都不能开启。 */
-        if (!globalEnabled) {
+    public Map<String, Object> getAiProviderPolicy() {
+        /* 获取 AI_PROVIDER_POLICY 配置值 */
+        String json = getConfigValue("AI_PROVIDER_POLICY");
+
+        /* 解析 JSON 并返回策略 Map */
+        return parseJson(json);
+    }
+
+    /*
+     * 获取 Prompt 策略。
+     *
+     * JSON 结构示例：
+     * {
+     *   "defaultFollowUpTemplate": "FOLLOW_UP_V2",
+     *   "defaultReportTemplate": "REPORT_V2",
+     *   "templateOverrides": {
+     *     "java-backend": "FOLLOW_UP_JAVA",
+     *     "frontend": "FOLLOW_UP_FRONTEND"
+     *   }
+     * }
+     *
+     * @return 策略 Map，未配置时返回空 Map
+     */
+    public Map<String, Object> getPromptPolicy() {
+        /* 获取 PROMPT_POLICY 配置值 */
+        String json = getConfigValue("PROMPT_POLICY");
+
+        /* 解析 JSON 并返回策略 Map */
+        return parseJson(json);
+    }
+
+    /*
+     * 获取知识检索策略。
+     *
+     * JSON 结构示例：
+     * {
+     *   "enabled": true,
+     *   "topK": 5,
+     *   "similarityThreshold": 0.7,
+     *   "allowedDocumentTypes": ["jd", "knowledge"],
+     *   "boostByTemplate": true
+     * }
+     *
+     * @return 策略 Map，未配置时返回空 Map
+     */
+    public Map<String, Object> getKnowledgePolicy() {
+        /* 获取 KNOWLEDGE_POLICY 配置值 */
+        String json = getConfigValue("KNOWLEDGE_POLICY");
+
+        /* 解析 JSON 并返回策略 Map */
+        return parseJson(json);
+    }
+
+    /*
+     * 获取语音策略。
+     *
+     * JSON 结构示例：
+     * {
+     *   "ttsEnabled": true,
+     *   "asrEnabled": true,
+     *   "defaultVoiceId": "alloy",
+     *   "speed": 1.0
+     * }
+     *
+     * @return 策略 Map，未配置时返回空 Map
+     */
+    public Map<String, Object> getVoicePolicy() {
+        /* 获取 VOICE_POLICY 配置值 */
+        String json = getConfigValue("VOICE_POLICY");
+
+        /* 解析 JSON 并返回策略 Map */
+        return parseJson(json);
+    }
+
+    /*
+     * 获取品牌主题策略。
+     *
+     * JSON 结构示例：
+     * {
+     *   "primaryColor": "#1890ff",
+     *   "logoUrl": "https://example.com/logo.png",
+     *   "tenantName": "某某科技"
+     * }
+     *
+     * @return 策略 Map，未配置时返回空 Map
+     */
+    public Map<String, Object> getBrandTheme() {
+        /* 获取 BRAND_THEME 配置值 */
+        String json = getConfigValue("BRAND_THEME");
+
+        /* 解析 JSON 并返回策略 Map */
+        return parseJson(json);
+    }
+
+    /*
+     * 判断租户级 RAG 是否启用。
+     *
+     * @param globalRagEnabled 全局 RAG 开关
+     * @return 租户级 RAG 是否启用
+     */
+    public boolean isTenantRagEnabled(boolean globalRagEnabled) {
+        /* 全局未启用时直接返回 false */
+        if (!globalRagEnabled) {
             return false;
         }
 
-        /* 没有租户上下文时沿用全局开关。 */
-        Long tenantId = SecurityUtils.currentTenantId();
-        if (tenantId == null) {
-            return true;
+        /* 获取知识策略 */
+        Map<String, Object> knowledgePolicy = getKnowledgePolicy();
+
+        /* 策略为空时返回全局开关值 */
+        if (knowledgePolicy.isEmpty()) {
+            return globalRagEnabled;
         }
 
-        /* 查询当前租户 RAG 开关配置。 */
-        TenantConfigEntity entity = findActiveConfig(tenantId, "RAG_SWITCH");
-        if (entity == null || !StringUtils.hasText(entity.getConfigValueJson())) {
-            return true;
+        /* 检查租户级 enabled 配置 */
+        Object enabledObj = knowledgePolicy.get("enabled");
+        if (enabledObj instanceof Boolean enabled) {
+            return enabled;
         }
 
-        try {
-            /* 解析 enabled 布尔值。 */
-            Map<String, Object> value = objectMapper.readValue(entity.getConfigValueJson(), new TypeReference<LinkedHashMap<String, Object>>() {
-            });
-            Object enabled = value.get("enabled");
-            return enabled == null || Boolean.parseBoolean(String.valueOf(enabled));
-        } catch (Exception exception) {
-            /* 解析失败时回退全局开关，避免错误配置把知识增强直接打挂。 */
-            return true;
-        }
+        /* 默认返回全局开关值 */
+        return globalRagEnabled;
     }
 
     /*
-     * 查询指定租户的有效配置。
+     * 解析 JSON 字符串为 Map。
      *
-     * @param tenantId 租户 ID
-     * @param configCode 配置编码
-     * @return 配置实体
+     * @param json JSON 字符串
+     * @return Map，解析失败或为空时返回空 Map
      */
-    private TenantConfigEntity findActiveConfig(Long tenantId, String configCode) {
-        /* 只读取 ACTIVE 状态配置。 */
-        return tenantConfigMapper.selectOne(new LambdaQueryWrapper<TenantConfigEntity>()
-                .eq(TenantConfigEntity::getTenantId, tenantId)
-                .eq(TenantConfigEntity::getConfigCode, configCode)
-                .eq(TenantConfigEntity::getStatus, "ACTIVE"));
+    private Map<String, Object> parseJson(String json) {
+        /* 空字符串时返回空 Map */
+        if (!StringUtils.hasText(json)) {
+            return Map.of();
+        }
+
+        try {
+            /* 解析 JSON 为 Map */
+            return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+        } catch (Exception e) {
+            /* 解析失败时返回空 Map，避免影响主流程 */
+            return Map.of();
+        }
     }
 }

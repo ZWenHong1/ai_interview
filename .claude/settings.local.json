@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(gh repo *)",
+      "Bash(gh api *)",
+      "Bash(mkdir -p ~/.claude/skills)",
+      "Bash(cp -r /tmp/mattpocock-skills/skills/* ~/.claude/skills/)",
+      "Read(//c/Users/17161/.claude/skills/**)",
+      "Bash(./mvnw test *)",
+      "Bash(java -version)",
+      "Bash(where mvn *)",
+      "Bash(mvn test *)",
+      "Bash(git add *)",
+      "Bash(git stash *)",
+      "Bash(git checkout *)",
+      "Bash(git pull *)",
+      "Bash(git commit -m 'feat: 完成9大功能模块 + 租户配置平台化 *)"
+    ]
+  }
+}
