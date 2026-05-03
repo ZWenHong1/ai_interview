@@ -45,4 +45,33 @@ public final class SecurityUtils {
         }
         return null;
     }
+
+    /*
+     * 判断当前用户是否为平台管理员。
+     *
+     * @return 是否为平台管理员
+     */
+    public static boolean isPlatformAdmin() {
+        String role = currentRole();
+        return "ADMIN".equals(role) || "SUPER_ADMIN".equals(role);
+    }
+
+    /*
+     * 判断当前用户是否为租户管理员。
+     *
+     * @return 是否为租户管理员
+     */
+    public static boolean isTenantAdmin() {
+        String role = currentRole();
+        return "TENANT_ADMIN".equals(role) || isPlatformAdmin();
+    }
+
+    /*
+     * 判断当前用户是否为候选人。
+     *
+     * @return 是否为候选人
+     */
+    public static boolean isCandidate() {
+        return "CANDIDATE".equals(currentRole());
+    }
 }
