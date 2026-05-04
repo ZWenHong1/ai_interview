@@ -23,7 +23,18 @@
       "Bash(git commit -m 'feat: 完成平台化治理功能 *)",
       "Bash(mvn spring-boot:run)",
       "Bash(git commit -m 'fix: 修复 CandidateMapper 包路径和实体类 tenantId 字段 *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(sed -i 's/import org.example.ai_interview.notification.infrastructure.NotificationMapper;/import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;/' src/main/java/org/example/ai_interview/notification/application/NotificationApplicationService.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.prompt.infrastructure.PromptTemplateMapper;/import org.example.ai_interview.prompt.infrastructure.mapper.PromptTemplateMapper;/' src/main/java/org/example/ai_interview/prompt/application/PromptTemplateApplicationService.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;/import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;/' src/main/java/org/example/ai_interview/recording/application/RecordingApplicationService.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.tenant.infrastructure.TenantConfigMapper;/import org.example.ai_interview.tenant.infrastructure.mapper.TenantConfigMapper;/' src/main/java/org/example/ai_interview/tenant/application/TenantConfigApplicationService.java)",
+      "Bash(sed -i '1a import org.example.ai_interview.interview.config.mapper.SessionConfigMapper;' src/main/java/org/example/ai_interview/interview/config/SessionConfigApplicationService.java)",
+      "Bash(sed -i '1a import org.example.ai_interview.interview.config.SessionConfigEntity;' src/main/java/org/example/ai_interview/interview/config/mapper/SessionConfigMapper.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.interview.config.SessionConfigMapper;/import org.example.ai_interview.interview.config.mapper.SessionConfigMapper;/' src/test/java/org/example/ai_interview/interview/config/SessionConfigApplicationServiceTest.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.notification.infrastructure.NotificationMapper;/import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;/' src/test/java/org/example/ai_interview/notification/NotificationApplicationServiceTest.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.prompt.infrastructure.PromptTemplateMapper;/import org.example.ai_interview.prompt.infrastructure.mapper.PromptTemplateMapper;/' src/test/java/org/example/ai_interview/prompt/PromptTemplateApplicationServiceTest.java)",
+      "Bash(sed -i 's/import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;/import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;/' src/test/java/org/example/ai_interview/recording/RecordingApplicationServiceTest.java)",
+      "Bash(git commit -m 'fix: 修复所有 Mapper 包路径和 import 语句 *)"
     ]
   }
 }

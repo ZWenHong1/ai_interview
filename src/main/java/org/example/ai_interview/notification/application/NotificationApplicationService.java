@@ -6,7 +6,7 @@ import org.example.ai_interview.common.dto.PageResponse;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.notification.EmailGateway;
 import org.example.ai_interview.notification.domain.NotificationEntity;
-import org.example.ai_interview.notification.infrastructure.NotificationMapper;
+import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;

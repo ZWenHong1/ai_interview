@@ -1,6 +1,7 @@
 package org.example.ai_interview.interview.config;
 
 import org.example.ai_interview.common.error.BusinessException;
+import org.example.ai_interview.interview.config.mapper.SessionConfigMapper;
 import org.example.ai_interview.interview.config.dto.SessionConfigUpsertRequest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

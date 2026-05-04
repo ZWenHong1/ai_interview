@@ -3,7 +3,7 @@ package org.example.ai_interview.notification;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.notification.application.NotificationApplicationService;
 import org.example.ai_interview.notification.domain.NotificationEntity;
-import org.example.ai_interview.notification.infrastructure.NotificationMapper;
+import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,4 +1,4 @@
-package org.example.ai_interview.prompt.infrastructure;
+package org.example.ai_interview.prompt.infrastructure.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import org.apache.ibatis.annotations.Mapper;

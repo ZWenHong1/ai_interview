@@ -5,7 +5,7 @@ import org.example.ai_interview.audit.application.AuditLogApplicationService;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.common.security.SecurityUtils;
 import org.example.ai_interview.recording.domain.InterviewRecordingEntity;
-import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;
+import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
