@@ -3,7 +3,7 @@ package org.example.ai_interview.candidate;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.candidate.application.CandidateApplicationService;
 import org.example.ai_interview.candidate.domain.CandidateEntity;
-import org.example.ai_interview.candidate.infrastructure.CandidateMapper;
+import org.example.ai_interview.candidate.infrastructure.mapper.CandidateMapper;
 import org.example.ai_interview.candidate.interfaces.dto.CandidatePageQuery;
 import org.example.ai_interview.candidate.interfaces.dto.CandidateUpsertRequest;
 import org.example.ai_interview.common.dto.PageResponse;

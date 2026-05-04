@@ -20,7 +20,10 @@
       "Bash(ls -la src/main/java/org/example/ai_interview/candidate/)",
       "Bash(mvn dependency:resolve -q)",
       "Bash(mvn compile *)",
-      "Bash(git commit -m 'feat: 完成平台化治理功能 *)"
+      "Bash(git commit -m 'feat: 完成平台化治理功能 *)",
+      "Bash(mvn spring-boot:run)",
+      "Bash(git commit -m 'fix: 修复 CandidateMapper 包路径和实体类 tenantId 字段 *)",
+      "Bash(git push *)"
     ]
   }
 }
