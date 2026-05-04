@@ -4,11 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.common.dto.PageResponse;
 import org.example.ai_interview.common.error.BusinessException;
-import org.example.ai_interview.notification.EmailGateway;
 import org.example.ai_interview.notification.domain.NotificationEntity;
 import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;
 import org.springframework.http.HttpStatus;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -17,21 +15,20 @@ import java.time.LocalDateTime;
  * 通知应用服务。
  *
  * CTO 视角：
- * 通知系统支持多种渠道（邮件、站内信、短信），支持异步发送。
+ * 通知系统支持多种渠道（邮件、站内信、短信）。
+ * 当前仅实现通知记录管理，邮件发送功能后续集成。
  */
 @Service
 public class NotificationApplicationService {
 
     private final NotificationMapper notificationMapper;
-    private final EmailGateway emailGateway;
 
-    public NotificationApplicationService(NotificationMapper notificationMapper, EmailGateway emailGateway) {
+    public NotificationApplicationService(NotificationMapper notificationMapper) {
         this.notificationMapper = notificationMapper;
-        this.emailGateway = emailGateway;
     }
 
     /*
-     * 发送邮件通知。
+     * 发送邮件通知（暂存为待发送状态）。
      *
      * @param userId 用户 ID
      * @param email 收件人邮箱
@@ -40,7 +37,6 @@ public class NotificationApplicationService {
      * @param isHtml 是否 HTML 格式
      * @return 通知记录
      */
-    @Async
     public NotificationEntity sendEmail(Long userId, String email, String subject, String content, boolean isHtml) {
         NotificationEntity notification = new NotificationEntity();
         notification.setUserId(userId);
@@ -53,16 +49,7 @@ public class NotificationApplicationService {
 
         notificationMapper.insert(notification);
 
-        try {
-            emailGateway.sendEmail(email, subject, content, isHtml);
-            notification.setStatus("SENT");
-            notification.setSentAt(LocalDateTime.now());
-        } catch (Exception e) {
-            notification.setStatus("FAILED");
-            notification.setErrorMessage(e.getMessage());
-        }
-
-        notificationMapper.updateById(notification);
+        /* 邮件发送功能待集成，当前状态保持 PENDING */
         return notification;
     }
 

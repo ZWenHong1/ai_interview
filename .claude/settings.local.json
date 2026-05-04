@@ -34,7 +34,9 @@
       "Bash(sed -i 's/import org.example.ai_interview.notification.infrastructure.NotificationMapper;/import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;/' src/test/java/org/example/ai_interview/notification/NotificationApplicationServiceTest.java)",
       "Bash(sed -i 's/import org.example.ai_interview.prompt.infrastructure.PromptTemplateMapper;/import org.example.ai_interview.prompt.infrastructure.mapper.PromptTemplateMapper;/' src/test/java/org/example/ai_interview/prompt/PromptTemplateApplicationServiceTest.java)",
       "Bash(sed -i 's/import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;/import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;/' src/test/java/org/example/ai_interview/recording/RecordingApplicationServiceTest.java)",
-      "Bash(git commit -m 'fix: 修复所有 Mapper 包路径和 import 语句 *)"
+      "Bash(git commit -m 'fix: 修复所有 Mapper 包路径和 import 语句 *)",
+      "Bash(mvn clean *)",
+      "Bash(git commit -m 'fix: 修复应用启动问题 *)"
     ]
   }
 }

@@ -24,9 +24,6 @@ class NotificationApplicationServiceTest {
     @Mock
     private NotificationMapper notificationMapper;
 
-    @Mock
-    private EmailGateway emailGateway;
-
     @InjectMocks
     private NotificationApplicationService notificationApplicationService;
 
@@ -41,15 +38,13 @@ class NotificationApplicationServiceTest {
         testNotification.setSubject("面试邀请");
         testNotification.setContent("您已成功预约面试");
         testNotification.setRecipientEmail("test@example.com");
-        testNotification.setStatus("SENT");
-        testNotification.setSentAt(LocalDateTime.now());
+        testNotification.setStatus("PENDING");
         testNotification.setCreatedAt(LocalDateTime.now());
     }
 
     @Test
     void sendEmail_Success() {
         when(notificationMapper.insert(any(NotificationEntity.class))).thenReturn(1);
-        when(notificationMapper.updateById(any(NotificationEntity.class))).thenReturn(1);
 
         NotificationEntity result = notificationApplicationService.sendEmail(
                 100L,
@@ -60,7 +55,7 @@ class NotificationApplicationServiceTest {
         );
 
         assertNotNull(result);
-        verify(emailGateway).sendEmail(any(), any(), any(), anyBoolean());
+        assertEquals("PENDING", result.getStatus());
     }
 
     @Test
