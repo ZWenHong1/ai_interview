@@ -14,7 +14,11 @@ import org.springframework.context.annotation.Configuration;
  * 企业化项目需要明确 Mapper 扫描边界，避免数据访问组件散落在默认包扫描中。
  */
 @Configuration
-@MapperScan("org.example.ai_interview.**.infrastructure.mapper")
+@MapperScan({
+        "org.example.ai_interview.**.infrastructure.mapper",
+        "org.example.ai_interview.**.config.mapper",
+        "org.example.ai_interview.**.mapper"
+})
 public class MybatisPlusConfiguration {
 
     /*

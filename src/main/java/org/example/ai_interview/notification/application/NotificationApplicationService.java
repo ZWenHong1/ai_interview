@@ -91,3 +91,4 @@ public class NotificationApplicationService {
         notificationMapper.updateById(notification);
     }
 }
+EOF && git add -A && git commit -m "fix: 解决合并冲突，简化通知服务" && git push origin master
