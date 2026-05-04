@@ -22,6 +22,7 @@ public class QuestionBankEntity {
     private String questionType;
     private String content;
     private String referenceAnswer;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

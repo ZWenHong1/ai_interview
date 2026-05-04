@@ -18,6 +18,7 @@ public class OrganizationEntity {
     private Long id;
     private String orgCode;
     private String orgName;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

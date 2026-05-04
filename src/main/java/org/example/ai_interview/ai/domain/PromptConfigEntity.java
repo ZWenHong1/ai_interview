@@ -20,6 +20,7 @@ public class PromptConfigEntity {
     private String promptName;
     private String promptType;
     private String content;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

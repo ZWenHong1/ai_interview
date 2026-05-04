@@ -21,6 +21,7 @@ public class LlmProviderConfigEntity {
     private String defaultModel;
     private Integer enabled;
     private Integer priority;
+    private Long tenantId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

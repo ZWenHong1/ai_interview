@@ -21,6 +21,7 @@ public class InterviewTemplateEntity {
     private String jobRole;
     private String seniorityLevel;
     private String promptProfile;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

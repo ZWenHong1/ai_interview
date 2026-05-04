@@ -26,6 +26,7 @@ public class UserEntity {
     private String role;
     private String status;
     private Long organizationId;
+    private Long tenantId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

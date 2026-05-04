@@ -20,6 +20,7 @@ public class EmbeddingDocumentEntity {
     private String documentType;
     private String title;
     private String sourceUri;
+    private Long tenantId;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
