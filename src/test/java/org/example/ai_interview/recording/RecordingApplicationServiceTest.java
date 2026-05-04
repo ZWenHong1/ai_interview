@@ -4,7 +4,7 @@ import org.example.ai_interview.audit.application.AuditLogApplicationService;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.recording.application.RecordingApplicationService;
 import org.example.ai_interview.recording.domain.InterviewRecordingEntity;
-import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;
+import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

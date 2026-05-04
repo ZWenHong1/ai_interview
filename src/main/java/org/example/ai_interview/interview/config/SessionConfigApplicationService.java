@@ -1,4 +1,5 @@
 package org.example.ai_interview.interview.config;
+import org.example.ai_interview.interview.config.mapper.SessionConfigMapper;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.example.ai_interview.interview.config.dto.SessionConfigUpsertRequest;

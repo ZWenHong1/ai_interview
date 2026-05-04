@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.common.dto.PageResponse;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.prompt.domain.PromptTemplateEntity;
-import org.example.ai_interview.prompt.infrastructure.PromptTemplateMapper;
+import org.example.ai_interview.prompt.infrastructure.mapper.PromptTemplateMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;

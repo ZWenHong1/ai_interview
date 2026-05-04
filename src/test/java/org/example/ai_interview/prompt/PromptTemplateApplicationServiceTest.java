@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.prompt.application.PromptTemplateApplicationService;
 import org.example.ai_interview.prompt.domain.PromptTemplateEntity;
-import org.example.ai_interview.prompt.infrastructure.PromptTemplateMapper;
+import org.example.ai_interview.prompt.infrastructure.mapper.PromptTemplateMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

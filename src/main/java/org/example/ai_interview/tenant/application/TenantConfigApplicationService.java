@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.common.dto.PageResponse;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.tenant.domain.TenantConfigEntity;
-import org.example.ai_interview.tenant.infrastructure.TenantConfigMapper;
+import org.example.ai_interview.tenant.infrastructure.mapper.TenantConfigMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
