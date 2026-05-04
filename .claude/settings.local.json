@@ -36,7 +36,12 @@
       "Bash(sed -i 's/import org.example.ai_interview.recording.infrastructure.InterviewRecordingMapper;/import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;/' src/test/java/org/example/ai_interview/recording/RecordingApplicationServiceTest.java)",
       "Bash(git commit -m 'fix: 修复所有 Mapper 包路径和 import 语句 *)",
       "Bash(mvn clean *)",
-      "Bash(git commit -m 'fix: 修复应用启动问题 *)"
+      "Bash(git commit -m 'fix: 修复应用启动问题 *)",
+      "Bash(netstat -ano)",
+      "Bash(findstr :8080)",
+      "Bash(taskkill /F /PID 7432)",
+      "Bash(taskkill //F //PID 7432)",
+      "Bash(git commit -m 'fix: 添加 CORS 跨域配置 *)"
     ]
   }
 }
