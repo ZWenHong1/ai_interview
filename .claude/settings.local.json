@@ -43,7 +43,8 @@
       "Bash(taskkill //F //PID 7432)",
       "Bash(git commit -m 'fix: 添加 CORS 跨域配置 *)",
       "Bash(git commit -m 'fix: 放行 API 文档和新功能接口 *)",
-      "Bash(git commit -m 'fix: 修复 pom.xml 重复依赖和 Swagger UI 登录问题 *)"
+      "Bash(git commit -m 'fix: 修复 pom.xml 重复依赖和 Swagger UI 登录问题 *)",
+      "Bash(git commit -m 'fix: 补充 pdfbox 依赖 *)"
     ]
   }
 }
