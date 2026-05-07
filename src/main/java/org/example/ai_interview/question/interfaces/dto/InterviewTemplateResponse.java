@@ -11,6 +11,7 @@ public class InterviewTemplateResponse {
     private String templateName;
     private String jobRole;
     private String seniorityLevel;
+    private String strategyJson;
     private String promptProfile;
     private String status;
     private LocalDateTime createdAt;
@@ -25,6 +26,8 @@ public class InterviewTemplateResponse {
     public void setJobRole(String jobRole) { this.jobRole = jobRole; }
     public String getSeniorityLevel() { return seniorityLevel; }
     public void setSeniorityLevel(String seniorityLevel) { this.seniorityLevel = seniorityLevel; }
+    public String getStrategyJson() { return strategyJson; }
+    public void setStrategyJson(String strategyJson) { this.strategyJson = strategyJson; }
     public String getPromptProfile() { return promptProfile; }
     public void setPromptProfile(String promptProfile) { this.promptProfile = promptProfile; }
     public String getStatus() { return status; }

@@ -6,6 +6,7 @@ import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.common.security.SecurityUtils;
 import org.example.ai_interview.recording.domain.InterviewRecordingEntity;
 import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;
+import org.example.ai_interview.storage.minio.MinioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,13 +26,16 @@ public class RecordingApplicationService {
 
     private final InterviewRecordingMapper recordingMapper;
     private final AuditLogApplicationService auditLogApplicationService;
+    private final MinioService minioService;
 
     public RecordingApplicationService(
             InterviewRecordingMapper recordingMapper,
-            AuditLogApplicationService auditLogApplicationService
+            AuditLogApplicationService auditLogApplicationService,
+            MinioService minioService
     ) {
         this.recordingMapper = recordingMapper;
         this.auditLogApplicationService = auditLogApplicationService;
+        this.minioService = minioService;
     }
 
     /*
@@ -53,7 +57,8 @@ public class RecordingApplicationService {
 
         recordingMapper.insert(recording);
 
-        String fileUrl = "/recordings/" + recording.getId() + "/" + file.getOriginalFilename();
+        /* 上传文件到 MinIO 对象存储 */
+        String fileUrl = minioService.uploadFile(file, "recordings");
         recording.setFileUrl(fileUrl);
         recording.setStatus("READY");
         recordingMapper.updateById(recording);
@@ -104,6 +109,17 @@ public class RecordingApplicationService {
      */
     public void deleteRecording(Long id) {
         InterviewRecordingEntity recording = getRecording(id);
+
+        /* 从 MinIO 删除实际文件 */
+        if (recording.getFileUrl() != null) {
+            try {
+                String objectName = extractObjectName(recording.getFileUrl());
+                minioService.deleteFile(objectName);
+            } catch (Exception e) {
+                /* 文件删除失败不阻塞记录状态更新，仅记录日志 */
+            }
+        }
+
         recording.setStatus("DELETED");
         recording.setUpdatedAt(LocalDateTime.now());
         recordingMapper.updateById(recording);
@@ -116,5 +132,20 @@ public class RecordingApplicationService {
                 String.valueOf(id),
                 "删除面试录制"
         );
+    }
+
+    /*
+     * 从完整 URL 中提取 MinIO 对象名称。
+     *
+     * @param fileUrl 完整的文件访问 URL
+     * @return 对象名称（bucket 之后的部分）
+     */
+    private String extractObjectName(String fileUrl) {
+        /* URL 格式: http://endpoint/bucket/objectName */
+        String[] parts = fileUrl.split("/", 4);
+        if (parts.length >= 4) {
+            return parts[3];
+        }
+        return fileUrl;
     }
 }

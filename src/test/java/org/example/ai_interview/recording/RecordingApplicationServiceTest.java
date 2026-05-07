@@ -5,6 +5,7 @@ import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.recording.application.RecordingApplicationService;
 import org.example.ai_interview.recording.domain.InterviewRecordingEntity;
 import org.example.ai_interview.recording.infrastructure.mapper.InterviewRecordingMapper;
+import org.example.ai_interview.storage.minio.MinioService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -29,6 +30,9 @@ class RecordingApplicationServiceTest {
 
     @Mock
     private AuditLogApplicationService auditLogApplicationService;
+
+    @Mock
+    private MinioService minioService;
 
     @InjectMocks
     private RecordingApplicationService recordingApplicationService;
@@ -79,6 +83,7 @@ class RecordingApplicationServiceTest {
     void uploadRecording_Success() {
         when(recordingMapper.insert(any(InterviewRecordingEntity.class))).thenReturn(1);
         when(recordingMapper.updateById(any(InterviewRecordingEntity.class))).thenReturn(1);
+        when(minioService.uploadFile(any(), any(String.class))).thenReturn("http://localhost:9000/ai-interview/recordings/test.wav");
 
         MockMultipartFile file = new MockMultipartFile(
                 "file",

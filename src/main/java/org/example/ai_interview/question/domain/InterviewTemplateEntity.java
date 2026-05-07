@@ -20,6 +20,7 @@ public class InterviewTemplateEntity {
     private String templateName;
     private String jobRole;
     private String seniorityLevel;
+    private String strategyJson;
     private String promptProfile;
     private Long tenantId;
     private String status;

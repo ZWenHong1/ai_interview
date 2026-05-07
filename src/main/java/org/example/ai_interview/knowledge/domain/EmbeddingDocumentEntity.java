@@ -21,6 +21,9 @@ public class EmbeddingDocumentEntity {
     private String title;
     private String sourceUri;
     private Long tenantId;
+    private String templateCode;
+    private String jobRole;
+    private String tagsJson;
     private String status;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

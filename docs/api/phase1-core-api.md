@@ -619,7 +619,235 @@ Invoke-RestMethod `
   -Uri "http://localhost:8080/api/v1/ai/llm-providers"
 ```
 
-## 18. 推荐测试顺序
+## 18. 流式面试对话
+
+```http
+POST /api/v1/interview-sessions/{sessionId}/messages/stream
+```
+
+请求体：
+
+```json
+{
+  "content": "我通常会先通过慢查询日志定位 SQL。"
+}
+```
+
+响应：SSE 事件流（`text/event-stream`）
+
+```text
+event: thinking
+data: {"eventType":"thinking","content":"模型正在分析候选人回答...",...}
+
+event: answer
+data: {"eventType":"answer","content":"如果这个 SQL 已经命中索引...",...}
+
+event: done
+data: {"eventType":"done","content":"完整追问内容",...}
+```
+
+## 19. 用户偏好管理
+
+### 查询用户偏好
+
+```http
+GET /api/v1/users/{userId}/preferences
+```
+
+响应体：
+
+```json
+{
+  "code": "SUCCESS",
+  "data": {
+    "id": 1,
+    "userId": 100,
+    "defaultTemplateId": 1,
+    "defaultVoiceCode": "zh-CN-female-001",
+    "defaultFollowUpStyle": "BALANCED",
+    "defaultSpeechRate": 1.0
+  }
+}
+```
+
+### 创建或更新用户偏好
+
+```http
+PUT /api/v1/users/{userId}/preferences
+```
+
+请求体：
+
+```json
+{
+  "defaultTemplateId": 1,
+  "defaultVoiceCode": "zh-CN-female-001",
+  "defaultFollowUpStyle": "STRICT",
+  "defaultSpeechRate": 1.2
+}
+```
+
+## 20. 题目标签管理
+
+### 分页查询标签
+
+```http
+GET /api/v1/question-tags?page=1&pageSize=20&tagGroup=database
+```
+
+### 查询所有标签
+
+```http
+GET /api/v1/question-tags/all
+```
+
+### 创建标签
+
+```http
+POST /api/v1/question-tags
+```
+
+请求体：
+
+```json
+{
+  "tagCode": "mysql-index",
+  "tagName": "MySQL 索引",
+  "tagGroup": "database"
+}
+```
+
+### 更新标签
+
+```http
+PUT /api/v1/question-tags/{id}
+```
+
+### 删除标签
+
+```http
+DELETE /api/v1/question-tags/{id}
+```
+
+## 21. 通知管理
+
+### 发送邮件通知
+
+```http
+POST /api/v1/notifications/email
+```
+
+请求体：
+
+```json
+{
+  "userId": 100,
+  "email": "candidate@example.com",
+  "subject": "面试报告已生成",
+  "content": "<h1>您的面试报告已生成</h1>",
+  "isHtml": true
+}
+```
+
+### 查询用户通知列表
+
+```http
+GET /api/v1/notifications?userId=100&page=1&pageSize=10
+```
+
+### 标记通知为已读
+
+```http
+PATCH /api/v1/notifications/{id}/read
+```
+
+## 22. 数据分析
+
+### 仪表盘概览
+
+```http
+GET /api/v1/analytics/dashboard
+```
+
+响应体：
+
+```json
+{
+  "code": "SUCCESS",
+  "data": {
+    "totalSessions": 120,
+    "completedSessions": 95,
+    "completionRate": 0.79,
+    "totalReports": 90,
+    "averageScore": 76.5
+  }
+}
+```
+
+### 按模板统计
+
+```http
+GET /api/v1/analytics/by-template
+```
+
+### 按岗位统计
+
+```http
+GET /api/v1/analytics/by-job-role
+```
+
+### 最近 7 天每日趋势
+
+```http
+GET /api/v1/analytics/daily-trend
+```
+
+### 能力维度平均分分布
+
+```http
+GET /api/v1/analytics/score-dimensions
+```
+
+### 能力等级分布
+
+```http
+GET /api/v1/analytics/level-distribution
+```
+
+### Top 10 活跃候选人
+
+```http
+GET /api/v1/analytics/top-candidates
+```
+
+### 题目命中率统计
+
+```http
+GET /api/v1/analytics/question-hits
+```
+
+## 23. 录制管理
+
+### 上传面试录制
+
+```http
+POST /api/v1/interview-sessions/{sessionId}/recordings?recordingType=AUDIO
+Content-Type: multipart/form-data
+```
+
+### 查询会话的所有录制
+
+```http
+GET /api/v1/interview-sessions/{sessionId}/recordings
+```
+
+### 删除面试录制
+
+```http
+DELETE /api/v1/interview-sessions/{sessionId}/recordings/{id}
+```
+
+## 24. 推荐测试顺序
 
 建议你后续实现接口后，按这个顺序测试：
 
@@ -638,7 +866,7 @@ Invoke-RestMethod `
 13. 查询历史记录。
 14. 查询面试报告。
 
-## 19. 常见错误码
+## 25. 常见错误码
 
 ```text
 SUCCESS                         成功
@@ -649,11 +877,16 @@ INTERVIEW_TEMPLATE_NOT_FOUND     面试模板不存在
 INTERVIEW_REPORT_NOT_FOUND       面试报告不存在
 LLM_PROVIDER_UNAVAILABLE         LLM Provider 不可用
 TTS_VOICE_NOT_FOUND              TTS 音色不存在
+QUESTION_TAG_NOT_FOUND           题目标签不存在
+QUESTION_TAG_EXISTS              标签编码已存在
+NOTIFICATION_NOT_FOUND           通知不存在
+RECORDING_NOT_FOUND              录制记录不存在
+RAG_DISABLED                     RAG 能力未启用
 INTERNAL_ERROR                   系统内部错误
 ```
 
-## 20. CTO 备注
+## 26. CTO 备注
 
-这份接口文档刻意保持 Phase 1 边界，不提前加入企业组织、权限、审计和运营后台写接口。
+当前接口文档已覆盖面试主链路、多租户、RBAC、知识库、录制、通知、数据分析等全部已实现模块。
 
-原因是面试主链路必须先稳定，否则后台配置再丰富，也没有稳定的业务事实可以运营。
+面试主链路已稳定，后台配置和运营能力已同步落地。

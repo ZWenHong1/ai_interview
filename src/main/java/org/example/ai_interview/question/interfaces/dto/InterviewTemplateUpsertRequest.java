@@ -16,6 +16,7 @@ public class InterviewTemplateUpsertRequest {
     private String seniorityLevel;
     @NotBlank(message = "promptProfile 不能为空")
     private String promptProfile;
+    private String strategyJson;
     @NotBlank(message = "status 不能为空")
     private String status;
     public String getTemplateCode() { return templateCode; }
@@ -28,6 +29,8 @@ public class InterviewTemplateUpsertRequest {
     public void setSeniorityLevel(String seniorityLevel) { this.seniorityLevel = seniorityLevel; }
     public String getPromptProfile() { return promptProfile; }
     public void setPromptProfile(String promptProfile) { this.promptProfile = promptProfile; }
+    public String getStrategyJson() { return strategyJson; }
+    public void setStrategyJson(String strategyJson) { this.strategyJson = strategyJson; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
 }

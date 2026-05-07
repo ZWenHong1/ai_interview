@@ -25,25 +25,86 @@ Phase 1 的目标不是一次性完成完整企业平台，而是先把 AI 面�
 
 ```text
 org.example.ai_interview
-├── common
-│   └── api           # 统一 API 响应结构
-├── interview
-│   ├── domain        # 面试状态机、消息、领域规则
-│   ├── application   # 创建会话、推进问答、结束并生成报告
-│   ├── infrastructure# 数据库、Provider 网关、语音服务适配
-│   └── interfaces    # REST API / SSE / WebSocket
-├── question
-│   ├── domain        # 题库、标签、模板策略
-│   └── application   # 抽题、模板解析、题目命中
-├── ai
-│   ├── application   # Provider 目录、模型路由、调用编排
-│   └── interfaces    # Provider 配置查询接口
-├── speech
-│   ├── application   # ASR/TTS 配置和能力抽象
-│   └── interfaces    # 音色目录与语音配置接口
-└── report
-    ├── application   # 评分、总结、Markdown 报告生成
-    └── interfaces    # 报告生成与查询接口
+├── common             # 通用模块：API 响应、安全、拦截器、异常处理
+│   ├── api            # 统一 API 响应结构
+│   ├── config         # 多租户、数据权限、MyBatis 配置
+│   ├── security       # JWT 认证、Security 配置
+│   ├── annotation     # 数据脱敏、数据权限注解
+│   └── error          # 全局异常处理
+├── interview          # 面试核心模块
+│   ├── domain         # 面试状态机、消息、领域规则
+│   ├── application    # 创建会话、推进问答、结束并生成报告
+│   ├── infrastructure # 数据库、缓存、Provider 网关适配
+│   ├── config         # 会话配置管理
+│   └── interfaces     # REST API / SSE 流式接口
+├── question           # 题库模块
+│   ├── domain         # 题库、标签、模板策略
+│   ├── application    # 抽题、模板解析、标签管理
+│   └── interfaces     # 题库和模板管理接口
+├── ai                 # AI 应用模块
+│   ├── domain         # Provider 配置、Prompt 配置实体
+│   ├── application    # Provider 目录、模型路由、调用编排
+│   ├── infrastructure # OpenAI/DeepSeek/Gemini 适配层
+│   └── interfaces     # Provider 和 Prompt 配置管理接口
+├── speech             # 语音交互模块
+│   ├── application    # ASR/TTS 配置和能力抽象
+│   ├── asr            # 语音识别（ASR）网关
+│   ├── tts            # 语音合成（TTS）网关
+│   └── interfaces     # 音色目录与语音配置接口
+├── report             # 报表模块
+│   ├── application    # 评分、总结、Markdown 报告生成
+│   └── interfaces     # 报告生成与查询接口
+├── knowledge          # 知识库模块（RAG）
+│   ├── domain         # 知识文档、切片实体
+│   ├── application    # 知识检索、文档导入、RAG 增强
+│   ├── infrastructure # Elasticsearch 向量存储
+│   └── interfaces     # 知识管理和搜索接口
+├── auth               # 认证模块
+│   ├── domain         # 用户实体
+│   ├── application    # 登录、注册、Token 管理
+│   └── interfaces     # 认证接口
+├── tenant             # 多租户模块
+│   ├── domain         # 租户、配置、用户关系实体
+│   ├── application    # 租户管理、访问控制、配置管理
+│   └── interfaces     # 租户管理接口
+├── rbac               # 权限管理模块
+│   ├── domain         # 角色、权限、菜单、关联实体
+│   ├── application    # 角色/权限/菜单 CRUD
+│   └── interfaces     # 权限管理接口
+├── enterprise         # 企业模块
+│   ├── domain         # 组织实体
+│   ├── application    # 组织管理
+│   └── interfaces     # 组织管理接口
+├── recording          # 录制模块
+│   ├── domain         # 录制实体
+│   ├── application    # 录制上传、查询、删除（接入 MinIO）
+│   └── interfaces     # 录制管理接口
+├── notification       # 通知模块
+│   ├── domain         # 通知实体
+│   ├── application    # 邮件/站内信发送（接入 SMTP）
+│   ├── infrastructure # 邮件网关实现
+│   └── interfaces     # 通知管理接口
+├── audit              # 审计模块
+│   ├── domain         # 审计日志实体
+│   ├── application    # 审计记录
+│   └── interfaces     # 审计查询接口
+├── analytics          # 数据分析模块
+│   └── interfaces     # 仪表盘数据接口
+├── prompt             # Prompt 模板模块
+│   ├── domain         # 模板实体
+│   ├── application    # 模板 CRUD、变量渲染
+│   └── interfaces     # 模板管理接口
+├── export             # 导出模块
+│   ├── application    # PDF/Excel 导出
+│   ├── itext          # iText PDF 导出实现
+│   └── interfaces     # 导出接口
+├── storage            # 存储模块
+│   └── minio          # MinIO 对象存储服务
+├── user               # 用户模块
+│   ├── application    # 用户管理
+│   ├── preference     # 用户偏好管理
+│   └── interfaces     # 用户管理接口
+└── docs               # API 文档控制器
 ```
 
 ## 核心状态机
@@ -106,45 +167,62 @@ question_tags
 
 已落地的核心领域代码：
 
-- `src/main/java/org/example/ai_interview/common/api/ApiResponse.java`
-- `src/main/java/org/example/ai_interview/interview/domain/InterviewSession.java`
-- `src/main/java/org/example/ai_interview/interview/domain/InterviewMessage.java`
-- `src/main/java/org/example/ai_interview/interview/domain/InterviewSessionStatus.java`
-- `src/main/java/org/example/ai_interview/interview/domain/InterviewSpeaker.java`
-- `src/main/java/org/example/ai_interview/interview/application/InterviewSessionApplicationService.java`
-- `src/main/java/org/example/ai_interview/interview/interfaces/InterviewSessionController.java`
-- `src/main/java/org/example/ai_interview/question/application/InterviewTemplateApplicationService.java`
-- `src/main/java/org/example/ai_interview/question/interfaces/InterviewTemplateController.java`
-- `src/main/java/org/example/ai_interview/ai/application/LlmProviderApplicationService.java`
-- `src/main/java/org/example/ai_interview/ai/interfaces/LlmProviderController.java`
-- `src/main/java/org/example/ai_interview/speech/application/TtsVoiceApplicationService.java`
-- `src/main/java/org/example/ai_interview/speech/interfaces/TtsVoiceController.java`
-- `src/main/java/org/example/ai_interview/report/application/InterviewReportApplicationService.java`
-- `src/main/java/org/example/ai_interview/report/interfaces/InterviewReportController.java`
+- `src/main/java/org/example/ai_interview/common/api/ApiResponse.java` — 统一响应
+- `src/main/java/org/example/ai_interview/common/security/SecurityConfiguration.java` — 安全配置
+- `src/main/java/org/example/ai_interview/interview/domain/InterviewSession.java` — 面试状态机
+- `src/main/java/org/example/ai_interview/interview/application/InterviewSessionApplicationService.java` — 面试业务
+- `src/main/java/org/example/ai_interview/interview/interfaces/InterviewSessionController.java` — 面试接口
+- `src/main/java/org/example/ai_interview/question/application/InterviewTemplateApplicationService.java` — 模板管理
+- `src/main/java/org/example/ai_interview/question/application/QuestionTagApplicationService.java` — 标签管理
+- `src/main/java/org/example/ai_interview/question/interfaces/QuestionTagController.java` — 标签接口
+- `src/main/java/org/example/ai_interview/ai/application/ProviderRoutingInterviewAiGateway.java` — Provider 路由
+- `src/main/java/org/example/ai_interview/ai/infrastructure/OpenAiChatGateway.java` — OpenAI 适配
+- `src/main/java/org/example/ai_interview/ai/infrastructure/GeminiProviderChatGateway.java` — Gemini 适配
+- `src/main/java/org/example/ai_interview/knowledge/application/KnowledgeApplicationService.java` — RAG 知识检索
+- `src/main/java/org/example/ai_interview/speech/asr/OpenAiAsrGateway.java` — ASR 识别
+- `src/main/java/org/example/ai_interview/speech/tts/OpenAiTtsGateway.java` — TTS 合成
+- `src/main/java/org/example/ai_interview/report/application/InterviewReportApplicationService.java` — 报告生成
+- `src/main/java/org/example/ai_interview/recording/application/RecordingApplicationService.java` — 录制管理（MinIO）
+- `src/main/java/org/example/ai_interview/notification/application/NotificationApplicationService.java` — 通知管理（SMTP）
+- `src/main/java/org/example/ai_interview/tenant/application/TenantApplicationService.java` — 多租户管理
+- `src/main/java/org/example/ai_interview/rbac/application/RoleApplicationService.java` — RBAC 权限
+- `src/main/java/org/example/ai_interview/storage/minio/MinioService.java` — MinIO 存储
+- `src/main/java/org/example/ai_interview/user/preference/application/UserPreferenceApplicationService.java` — 用户偏好
+- `src/main/java/org/example/ai_interview/export/application/ExportApplicationService.java` — 导出服务
 
 已落地的测试：
 
 - `src/test/java/org/example/ai_interview/interview/domain/InterviewSessionTest.java`
 - `src/test/java/org/example/ai_interview/interfaces/Phase1ApiContractTest.java`
 - `src/test/java/org/example/ai_interview/docs/ApiDocsControllerTest.java`
+- `src/test/java/org/example/ai_interview/ai/application/ProviderRoutingInterviewAiGatewayTest.java`
+- `src/test/java/org/example/ai_interview/knowledge/application/KnowledgeApplicationServiceTenantRagTest.java`
+- `src/test/java/org/example/ai_interview/tenant/application/TenantApplicationServiceTest.java`
+- `src/test/java/org/example/ai_interview/rbac/application/MenuApplicationServiceTest.java`
 
 已落地的表结构：
 
-- `docs/database/phase1-core-schema.sql`
+- `docs/database/phase1-core-schema.sql`（30 张表，覆盖全部已实现模块）
 
 ## 当前实现边界
 
-当前接口层已经按功能域拆分，但应用服务返回的是演示数据。
+当前所有核心模块已完成真实持久化实现，接入 MySQL + MyBatis-Plus。
 
-这不是最终持久化实现，目的是先让 API Workbench、接口路径、统一响应和前端联调链路符合企业化结构。
+各模块数据流方向：
 
-后续接 MySQL/Redis 时，替换方向如下：
-
-- `interview.application` 调用 `interview.infrastructure`，读写 `interview_sessions`、`interview_messages`、`interview_session_configs`。
-- `question.application` 调用 `question.infrastructure`，读写 `interview_templates`、`question_banks`、`question_tags`。
-- `ai.application` 调用 `ai.infrastructure`，读取 `llm_provider_configs` 并执行 Provider 路由。
-- `speech.application` 调用 `speech.infrastructure`，读取 `tts_voice_catalog` 和用户语音偏好。
-- `report.application` 调用 `report.infrastructure`，读写 `interview_reports` 和 `score_items`。
+- `interview.application` → `interview.infrastructure`，读写 `interview_sessions`、`interview_messages`、`interview_session_configs`。
+- `question.application` → `question.infrastructure`，读写 `interview_templates`、`question_banks`、`question_tags`、`question_tag_relations`。
+- `ai.application` → `ai.infrastructure`，读取 `llm_provider_configs`、`prompt_configs`，执行 Provider 路由（支持 OpenAI/DeepSeek/Gemini）。
+- `speech.application` → `speech.infrastructure`，读取 `tts_voice_catalog`，接入 OpenAI TTS/ASR。
+- `report.application` → `report.infrastructure`，读写 `interview_reports`、`score_items`。
+- `knowledge.application` → `knowledge.infrastructure`，读写 `embedding_documents`、`knowledge_chunks`，接入 Elasticsearch 向量检索（RAG）。
+- `recording.application` → `recording.infrastructure` + `storage.minio`，录制文件上传到 MinIO 对象存储。
+- `notification.application` → `notification.infrastructure`，接入 SMTP 邮件发送（通过 `EmailGateway` 抽象）。
+- `tenant.application` → `tenant.infrastructure`，读写 `tenants`、`tenant_configs`、`tenant_user_rel`。
+- `rbac.application` → `rbac.infrastructure`，读写 `sys_roles`、`sys_permissions`、`sys_menus` 及关联表。
+- `audit.application` → `audit.infrastructure`，记录 `audit_logs` 审计日志。
+- `user.preference.application` → `user.preference.infrastructure`，读写 `user_preferences` 用户偏好。
+- `export.application` → `ExportGateway`（iText 实现），支持 PDF/Excel 导出。
 
 ## 注释规范
 

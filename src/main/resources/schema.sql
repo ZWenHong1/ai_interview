@@ -209,6 +209,22 @@ PREPARE users_tenant_id_stmt FROM @users_tenant_id_sql;
 EXECUTE users_tenant_id_stmt;
 DEALLOCATE PREPARE users_tenant_id_stmt;
 
+SET @users_email_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'users'
+      AND COLUMN_NAME = 'email'
+);
+SET @users_email_sql = IF(
+    @users_email_column_exists = 0,
+    'ALTER TABLE users ADD COLUMN email VARCHAR(160) NULL COMMENT ''邮箱；用于登录、通知和企业账号绑定''',
+    'SELECT 1'
+);
+PREPARE users_email_stmt FROM @users_email_sql;
+EXECUTE users_email_stmt;
+DEALLOCATE PREPARE users_email_stmt;
+
 SET @organizations_tenant_id_column_exists = (
     SELECT COUNT(*)
     FROM information_schema.COLUMNS
@@ -264,6 +280,22 @@ SET @interview_templates_tenant_id_sql = IF(
 PREPARE interview_templates_tenant_id_stmt FROM @interview_templates_tenant_id_sql;
 EXECUTE interview_templates_tenant_id_stmt;
 DEALLOCATE PREPARE interview_templates_tenant_id_stmt;
+
+SET @interview_templates_strategy_json_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'interview_templates'
+      AND COLUMN_NAME = 'strategy_json'
+);
+SET @interview_templates_strategy_json_sql = IF(
+    @interview_templates_strategy_json_column_exists = 0,
+    'ALTER TABLE interview_templates ADD COLUMN strategy_json JSON NOT NULL COMMENT ''面试策略 JSON；描述固定题、动态追问、评分维度和题量''',
+    'SELECT 1'
+);
+PREPARE interview_templates_strategy_json_stmt FROM @interview_templates_strategy_json_sql;
+EXECUTE interview_templates_strategy_json_stmt;
+DEALLOCATE PREPARE interview_templates_strategy_json_stmt;
 
 CREATE TABLE IF NOT EXISTS llm_provider_configs (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
@@ -466,6 +498,22 @@ SET @question_banks_tenant_id_sql = IF(
 PREPARE question_banks_tenant_id_stmt FROM @question_banks_tenant_id_sql;
 EXECUTE question_banks_tenant_id_stmt;
 DEALLOCATE PREPARE question_banks_tenant_id_stmt;
+
+SET @question_banks_evaluation_points_column_exists = (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'question_banks'
+      AND COLUMN_NAME = 'evaluation_points'
+);
+SET @question_banks_evaluation_points_sql = IF(
+    @question_banks_evaluation_points_column_exists = 0,
+    'ALTER TABLE question_banks ADD COLUMN evaluation_points JSON NULL COMMENT ''评分要点 JSON；用于结构化评分和报告生成''',
+    'SELECT 1'
+);
+PREPARE question_banks_evaluation_points_stmt FROM @question_banks_evaluation_points_sql;
+EXECUTE question_banks_evaluation_points_stmt;
+DEALLOCATE PREPARE question_banks_evaluation_points_stmt;
 
 CREATE TABLE IF NOT EXISTS prompt_configs (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,

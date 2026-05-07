@@ -5,7 +5,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.example.ai_interview.common.dto.PageResponse;
 import org.example.ai_interview.common.error.BusinessException;
 import org.example.ai_interview.notification.domain.NotificationEntity;
+import org.example.ai_interview.notification.infrastructure.EmailGateway;
 import org.example.ai_interview.notification.infrastructure.mapper.NotificationMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -21,14 +24,22 @@ import java.time.LocalDateTime;
 @Service
 public class NotificationApplicationService {
 
-    private final NotificationMapper notificationMapper;
+    private static final Logger log = LoggerFactory.getLogger(NotificationApplicationService.class);
 
-    public NotificationApplicationService(NotificationMapper notificationMapper) {
+    private final NotificationMapper notificationMapper;
+    private final EmailGateway emailGateway;
+
+    public NotificationApplicationService(NotificationMapper notificationMapper, EmailGateway emailGateway) {
         this.notificationMapper = notificationMapper;
+        this.emailGateway = emailGateway;
     }
 
     /*
-     * 发送邮件通知（暂存为待发送状态）。
+     * 发送邮件通知。
+     *
+     * 说明：
+     * 通过 EmailGateway 实际发送邮件，发送成功状态为 SENT，失败为 FAILED。
+     * 未启用邮件时降级为仅日志记录（LogOnlyEmailGateway）。
      *
      * @param userId 用户 ID
      * @param email 收件人邮箱
@@ -49,7 +60,17 @@ public class NotificationApplicationService {
 
         notificationMapper.insert(notification);
 
-        /* 邮件发送功能待集成，当前状态保持 PENDING */
+        /* 通过邮件网关发送 */
+        try {
+            emailGateway.sendEmail(email, subject, content, isHtml);
+            notification.setStatus("SENT");
+            notification.setSentAt(LocalDateTime.now());
+        } catch (Exception e) {
+            notification.setStatus("FAILED");
+            notification.setErrorMessage(e.getMessage());
+            log.error("邮件发送失败 userId={} email={} error={}", userId, email, e.getMessage(), e);
+        }
+        notificationMapper.updateById(notification);
         return notification;
     }
 
@@ -91,4 +112,3 @@ public class NotificationApplicationService {
         notificationMapper.updateById(notification);
     }
 }
-EOF && git add -A && git commit -m "fix: 解决合并冲突，简化通知服务" && git push origin master

@@ -2,8 +2,6 @@ package org.example.ai_interview.tenant.application;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.ai_interview.common.security.SecurityUtils;
-import org.example.ai_interview.tenant.domain.TenantConfigEntity;
-import org.example.ai_interview.tenant.infrastructure.mapper.TenantConfigMapper;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,7 +13,9 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -23,7 +23,7 @@ import static org.mockito.Mockito.when;
  * 租户运行时配置服务测试。
  *
  * CTO 视角：
- * tenant_configs 只有真正进入运行时解析，租户化才不只是“表存在”，而是“策略真的生效”。
+ * tenant_configs 只有真正进入运行时解析，租户化才不只是"表存在"，而是"策略真的生效"。
  */
 class TenantRuntimeConfigServiceTest {
 
@@ -43,21 +43,18 @@ class TenantRuntimeConfigServiceTest {
         /* 准备租户上下文。 */
         SecurityContextHolder.getContext().setAuthentication(authenticationWithTenant(88L));
 
-        /* 准备租户配置桩。 */
-        TenantConfigMapper tenantConfigMapper = mock(TenantConfigMapper.class);
-        TenantConfigEntity entity = new TenantConfigEntity();
-        entity.setConfigCode("AI_PROVIDER_POLICY");
-        entity.setStatus("ACTIVE");
-        entity.setConfigValueJson("""
+        /* 准备租户配置应用服务桩。 */
+        TenantConfigApplicationService configService = mock(TenantConfigApplicationService.class);
+        when(configService.getConfigValue(anyLong(), anyString(), isNull()))
+                .thenReturn("""
                 {
-                  "primaryProvider": "gemini",
-                  "fallbackProviders": ["openai-response", "openai"]
+                  "primaryProviderCode": "gemini",
+                  "fallbackProviderCodes": ["openai-response", "openai"]
                 }
                 """);
-        when(tenantConfigMapper.selectOne(any())).thenReturn(entity);
 
         /* 构造运行时配置服务并执行。 */
-        TenantRuntimeConfigService service = new TenantRuntimeConfigService(tenantConfigMapper, new ObjectMapper());
+        TenantRuntimeConfigService service = new TenantRuntimeConfigService(configService, new ObjectMapper());
         TenantAiProviderPolicy policy = service.loadAiProviderPolicy();
 
         /* 断言租户策略已生效。 */
@@ -73,20 +70,17 @@ class TenantRuntimeConfigServiceTest {
         /* 准备租户上下文。 */
         SecurityContextHolder.getContext().setAuthentication(authenticationWithTenant(66L));
 
-        /* 准备租户配置桩。 */
-        TenantConfigMapper tenantConfigMapper = mock(TenantConfigMapper.class);
-        TenantConfigEntity entity = new TenantConfigEntity();
-        entity.setConfigCode("RAG_SWITCH");
-        entity.setStatus("ACTIVE");
-        entity.setConfigValueJson("""
+        /* 准备租户配置应用服务桩。 */
+        TenantConfigApplicationService configService = mock(TenantConfigApplicationService.class);
+        when(configService.getConfigValue(anyLong(), anyString(), isNull()))
+                .thenReturn("""
                 {
                   "enabled": false
                 }
                 """);
-        when(tenantConfigMapper.selectOne(any())).thenReturn(entity);
 
         /* 构造运行时配置服务并断言关闭生效。 */
-        TenantRuntimeConfigService service = new TenantRuntimeConfigService(tenantConfigMapper, new ObjectMapper());
+        TenantRuntimeConfigService service = new TenantRuntimeConfigService(configService, new ObjectMapper());
         assertFalse(service.isTenantRagEnabled(true));
         assertFalse(service.isTenantRagEnabled(false));
     }

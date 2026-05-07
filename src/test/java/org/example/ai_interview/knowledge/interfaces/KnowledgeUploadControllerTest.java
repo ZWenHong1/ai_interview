@@ -2,11 +2,10 @@ package org.example.ai_interview.knowledge.interfaces;
 
 import org.example.ai_interview.knowledge.application.KnowledgeDocumentImportApplicationService;
 import org.example.ai_interview.knowledge.domain.EmbeddingDocumentEntity;
-import org.example.ai_interview.common.security.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -27,48 +26,21 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
  * 这里重点验证接口契约和 multipart 组装是否稳定，
  * 不把文件解析细节泄漏到 Controller 测试里。
  */
-@WebMvcTest(KnowledgeController.class)
+@SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
 class KnowledgeUploadControllerTest {
 
-    /*
-     * MVC 测试客户端。
-     */
     @Autowired
     private MockMvc mockMvc;
 
-    /*
-     * 文件上传导入应用服务。
-     */
     @MockBean
     private KnowledgeDocumentImportApplicationService knowledgeDocumentImportApplicationService;
 
-    /*
-     * 原有知识应用服务。
-     *
-     * 说明：
-     * Controller 还依赖列表与搜索接口，因此这里也需要提供 Mock。
-     */
     @MockBean
     private org.example.ai_interview.knowledge.application.KnowledgeApplicationService knowledgeApplicationService;
 
-    /*
-     * JWT 服务。
-     *
-     * 说明：
-     * WebMvcTest 会装载安全过滤器，因此这里提供最小依赖桩即可。
-     */
-    @MockBean
-    private JwtService jwtService;
-
-    /*
-     * 上传知识文件接口应该返回导入成功结果。
-     *
-     * @throws Exception MockMvc 异常
-     */
     @Test
     void uploadDocument_shouldReturnImportedDocument() throws Exception {
-        /* 准备模拟上传文件。 */
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 "java-backend-followup.md",
@@ -76,7 +48,6 @@ class KnowledgeUploadControllerTest {
                 "慢查询排查时应继续追问执行计划和回表。".getBytes()
         );
 
-        /* 准备模拟返回文档。 */
         EmbeddingDocumentEntity entity = new EmbeddingDocumentEntity();
         entity.setId(1L);
         entity.setDocumentCode("kb-java-backend-followup-001");
@@ -87,7 +58,6 @@ class KnowledgeUploadControllerTest {
         entity.setStatus("ACTIVE");
         given(knowledgeDocumentImportApplicationService.ingestUploadedDocument(any())).willReturn(entity);
 
-        /* 调用上传接口并断言结果。 */
         mockMvc.perform(multipart("/api/v1/admin/knowledge/documents/upload")
                         .file(file)
                         .with(csrf())

@@ -166,13 +166,15 @@ public class InterviewSessionRepository {
     }
 
     /*
-     * 查询候选人历史。
+     * 查询候选人历史（分页）。
      *
      * @param candidateExternalId 外部候选人 ID
+     * @param offset 偏移量
+     * @param limit 每页大小
      * @return 历史记录
      */
-    public List<Map<String, Object>> findCandidateHistory(String candidateExternalId) {
-        /* 查询候选人历史，附带模板名称和报告摘要。 */
+    public List<Map<String, Object>> findCandidateHistory(String candidateExternalId, int offset, int limit) {
+        /* 查询候选人历史，附带模板名称和报告摘要，支持分页。 */
         return jdbcTemplate.queryForList("""
                 SELECT
                     s.session_no AS sessionId,
@@ -190,7 +192,23 @@ public class InterviewSessionRepository {
                 LEFT JOIN interview_reports r ON r.session_id = s.id
                 WHERE u.external_id = ?
                 ORDER BY s.created_at DESC
-                """, candidateExternalId);
+                LIMIT ? OFFSET ?
+                """, candidateExternalId, limit, offset);
+    }
+
+    /*
+     * 查询候选人历史总数。
+     *
+     * @param candidateExternalId 外部候选人 ID
+     * @return 记录总数
+     */
+    public long countCandidateHistory(String candidateExternalId) {
+        Long count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM interview_sessions s JOIN users u ON u.id = s.candidate_id WHERE u.external_id = ?",
+                Long.class,
+                candidateExternalId
+        );
+        return count == null ? 0L : count;
     }
 
     /*

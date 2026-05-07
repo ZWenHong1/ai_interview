@@ -46,6 +46,7 @@ public class InterviewTemplateRepository {
                     template_name AS templateName,
                     job_role AS jobRole,
                     seniority_level AS seniorityLevel,
+                    strategy_json AS strategyJson,
                     prompt_profile AS promptProfile,
                     status
                 FROM interview_templates

@@ -1,0 +1,2 @@
+#!/bin/sh
+# Java 项目不需要 npm pre-commit，仅保留 commit-msg 校验

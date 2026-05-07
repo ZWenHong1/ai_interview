@@ -1,19 +1,22 @@
 package org.example.ai_interview.ai.application;
 
 import org.example.ai_interview.knowledge.interfaces.dto.KnowledgeSearchResultItem;
+import org.example.ai_interview.tenant.application.TenantConfigApplicationService;
+import org.example.ai_interview.tenant.application.TenantRuntimeConfigService;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
 
 /*
  * Prompt 工厂测试。
  *
  * CTO 视角：
- * RAG 真正接入主链路的关键不是“查到了知识”，
- * 而是“知识被稳定、可控地注入 Prompt”。
+ * RAG 真正接入主链路的关键不是"查到了知识"，
+ * 而是"知识被稳定、可控地注入 Prompt"。
  */
 class InterviewPromptFactoryTest {
 
@@ -23,7 +26,11 @@ class InterviewPromptFactoryTest {
     @Test
     void buildFollowUpUserPrompt_shouldIncludeKnowledgeContext() {
         /* 准备包含知识片段的追问上下文。 */
-        InterviewPromptFactory promptFactory = new InterviewPromptFactory();
+        TenantRuntimeConfigService mockConfigService = new TenantRuntimeConfigService(
+                mock(TenantConfigApplicationService.class),
+                new com.fasterxml.jackson.databind.ObjectMapper()
+        );
+        InterviewPromptFactory promptFactory = new InterviewPromptFactory(mockConfigService);
         String prompt = promptFactory.buildFollowUpUserPrompt(new FollowUpGenerationContext(
                 "session-001",
                 "Java 后端面试",
@@ -45,7 +52,11 @@ class InterviewPromptFactoryTest {
     @Test
     void buildReportUserPrompt_shouldIncludeKnowledgeContext() {
         /* 准备包含知识片段的报告上下文。 */
-        InterviewPromptFactory promptFactory = new InterviewPromptFactory();
+        TenantRuntimeConfigService mockConfigService = new TenantRuntimeConfigService(
+                mock(TenantConfigApplicationService.class),
+                new com.fasterxml.jackson.databind.ObjectMapper()
+        );
+        InterviewPromptFactory promptFactory = new InterviewPromptFactory(mockConfigService);
         String prompt = promptFactory.buildReportUserPrompt(new ReportGenerationContext(
                 "session-001",
                 "Java 后端面试",

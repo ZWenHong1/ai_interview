@@ -902,6 +902,275 @@ const endpoints = [
             message: "success",
             data: []
         }
+    },
+    {
+        group: "User Preference",
+        method: "GET",
+        path: "/api/v1/users/{userId}/preferences",
+        title: "查询用户偏好",
+        status: "New",
+        description: "查询候选人的默认面试配置，如默认模板、音色、追问风格和语速。",
+        pathParams: { userId: "100" },
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: {
+                id: 1,
+                userId: 100,
+                defaultTemplateId: 1,
+                defaultVoiceCode: "zh-CN-female-001",
+                defaultFollowUpStyle: "BALANCED",
+                defaultSpeechRate: 1.0
+            }
+        }
+    },
+    {
+        group: "User Preference",
+        method: "PUT",
+        path: "/api/v1/users/{userId}/preferences",
+        title: "更新用户偏好",
+        status: "New",
+        description: "创建或更新候选人的默认面试偏好配置。",
+        pathParams: { userId: "100" },
+        request: {
+            defaultTemplateId: 1,
+            defaultVoiceCode: "zh-CN-female-001",
+            defaultFollowUpStyle: "STRICT",
+            defaultSpeechRate: 1.2
+        },
+        response: {
+            code: "SUCCESS",
+            data: {
+                id: 1,
+                userId: 100,
+                defaultFollowUpStyle: "STRICT",
+                defaultSpeechRate: 1.2
+            }
+        }
+    },
+    {
+        group: "Question Tag",
+        method: "GET",
+        path: "/api/v1/question-tags?page=1&pageSize=20",
+        title: "分页查询标签",
+        status: "New",
+        description: "分页查询题目标签列表，支持按分组筛选。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: { page: 1, pageSize: 20, total: 0, items: [] }
+        }
+    },
+    {
+        group: "Question Tag",
+        method: "GET",
+        path: "/api/v1/question-tags/all",
+        title: "查询所有标签",
+        status: "New",
+        description: "查询全部题目标签（不分页），用于下拉选择。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: []
+        }
+    },
+    {
+        group: "Question Tag",
+        method: "POST",
+        path: "/api/v1/question-tags",
+        title: "创建标签",
+        status: "New",
+        description: "创建新的题目标签。",
+        request: {
+            tagCode: "mysql-index",
+            tagName: "MySQL 索引",
+            tagGroup: "database"
+        },
+        response: {
+            code: "SUCCESS",
+            data: { id: 1, tagCode: "mysql-index", tagName: "MySQL 索引", tagGroup: "database" }
+        }
+    },
+    {
+        group: "Notification",
+        method: "POST",
+        path: "/api/v1/notifications/email",
+        title: "发送邮件通知",
+        status: "New",
+        description: "发送邮件通知，支持 HTML 格式。未启用 SMTP 时降级为日志记录。",
+        request: {
+            userId: 100,
+            email: "candidate@example.com",
+            subject: "面试报告已生成",
+            content: "<h1>您的面试报告已生成</h1>",
+            isHtml: true
+        },
+        response: {
+            code: "SUCCESS",
+            data: { id: 1, status: "SENT", channel: "EMAIL" }
+        }
+    },
+    {
+        group: "Notification",
+        method: "GET",
+        path: "/api/v1/notifications?userId=100&page=1&pageSize=10",
+        title: "查询用户通知列表",
+        status: "New",
+        description: "分页查询用户的通知记录。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: { page: 1, pageSize: 10, total: 0, items: [] }
+        }
+    },
+    {
+        group: "Notification",
+        method: "PATCH",
+        path: "/api/v1/notifications/{id}/read",
+        title: "标记通知已读",
+        status: "New",
+        description: "将指定通知标记为已读。",
+        pathParams: { id: "1" },
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: { read: true, id: 1 }
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/by-template",
+        title: "按模板统计",
+        status: "New",
+        description: "按面试模板统计面试次数和平均分。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ templateCode: "java-mid", templateName: "Java 中级", sessionCount: 5, averageScore: 82.0 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/by-job-role",
+        title: "按岗位统计",
+        status: "New",
+        description: "按岗位方向统计面试次数和平均分。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ jobRole: "Java后端", sessionCount: 10, averageScore: 78.5 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/daily-trend",
+        title: "每日面试趋势",
+        status: "New",
+        description: "最近 7 天每日面试创建和完成趋势。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ date: "2026-05-01", sessionCount: 3, completedCount: 2 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/score-dimensions",
+        title: "能力维度分布",
+        status: "New",
+        description: "各能力维度的平均分、最低分和最高分分布。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ dimensionCode: "database", dimensionName: "数据库能力", averageScore: 80.5 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/level-distribution",
+        title: "能力等级分布",
+        status: "New",
+        description: "各能力等级（WEAK/PASS/GOOD/EXCELLENT）的人数和平均分。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ overallLevel: "GOOD", count: 20, averageScore: 82.0 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/top-candidates",
+        title: "Top 10 活跃候选人",
+        status: "New",
+        description: "按面试次数排名的 Top 10 活跃候选人。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ candidateId: "candidate-001", sessionCount: 5, averageScore: 85.0 }]
+        }
+    },
+    {
+        group: "Analytics",
+        method: "GET",
+        path: "/api/v1/analytics/question-hits",
+        title: "题目命中率统计",
+        status: "New",
+        description: "按难度统计题目命中次数。",
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: [{ difficulty: "MEDIUM", questionCount: 30, hitCount: 120 }]
+        }
+    },
+    {
+        group: "Recording",
+        method: "GET",
+        path: "/api/v1/interview-sessions/{sessionId}/recordings",
+        title: "查询会话录制列表",
+        status: "New",
+        description: "查询指定面试会话的所有录制文件，存储在 MinIO 对象存储。",
+        pathParams: { sessionId: "session-001" },
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: []
+        }
+    },
+    {
+        group: "Recording",
+        method: "DELETE",
+        path: "/api/v1/interview-sessions/{sessionId}/recordings/{id}",
+        title: "删除面试录制",
+        status: "New",
+        description: "删除指定录制文件，同步清理 MinIO 中的实际文件。",
+        pathParams: { sessionId: "session-001", id: "1" },
+        request: {},
+        response: {
+            code: "SUCCESS",
+            data: { deleted: true, id: 1 }
+        }
+    },
+    {
+        group: "Interview Stream",
+        method: "POST",
+        path: "/api/v1/interview-sessions/{sessionId}/messages/stream",
+        title: "流式面试对话",
+        status: "New",
+        description: "发送候选人消息并以 SSE 流式接收 AI 追问回复。事件类型：thinking/answer/done/error。",
+        pathParams: { sessionId: "session-001" },
+        request: {
+            content: "我通常会先通过慢查询日志定位 SQL。"
+        },
+        response: {
+            event: "answer",
+            data: { eventType: "answer", content: "如果这个 SQL 已经命中索引但仍然很慢...", done: false }
+        }
     }
 ];
 

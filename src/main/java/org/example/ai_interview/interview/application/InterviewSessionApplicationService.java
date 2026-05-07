@@ -461,20 +461,28 @@ public class InterviewSessionApplicationService {
     }
 
     /*
-     * 查询候选人历史记录。
+     * 查询候选人历史记录（分页）。
      *
      * @param candidateId 候选人 ID
+     * @param page 页码（从 1 开始）
+     * @param pageSize 每页大小
      * @return 历史记录分页结果
      */
-    public Map<String, Object> candidateHistory(String candidateId) {
-        /* 查询候选人历史列表。 */
-        List<Map<String, Object>> items = interviewSessionRepository.findCandidateHistory(candidateId);
+    public Map<String, Object> candidateHistory(String candidateId, int page, int pageSize) {
+        /* 计算偏移量。 */
+        int offset = (page - 1) * pageSize;
 
-        /* 返回分页结构；当前先固定为第一页。 */
+        /* 查询候选人历史列表（分页）。 */
+        List<Map<String, Object>> items = interviewSessionRepository.findCandidateHistory(candidateId, offset, pageSize);
+
+        /* 查询总数。 */
+        long total = interviewSessionRepository.countCandidateHistory(candidateId);
+
+        /* 返回分页结构。 */
         return Map.of(
-                "page", 1,
-                "pageSize", 10,
-                "total", items.size(),
+                "page", page,
+                "pageSize", pageSize,
+                "total", total,
                 "items", items
         );
     }

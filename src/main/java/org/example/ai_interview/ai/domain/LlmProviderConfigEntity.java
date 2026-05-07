@@ -18,9 +18,11 @@ public class LlmProviderConfigEntity {
     private Long id;
     private String providerCode;
     private String providerName;
+    private String baseUrl;
     private String defaultModel;
     private Integer enabled;
     private Integer priority;
+    private String configJson;
     private Long tenantId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

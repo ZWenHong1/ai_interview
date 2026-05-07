@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
@@ -160,12 +161,17 @@ public class InterviewSessionController {
      * 查询候选人历史记录。
      *
      * @param candidateId 候选人 ID
+     * @param page 页码
+     * @param pageSize 每页大小
      * @return 统一响应
      */
     @GetMapping("/api/v1/candidates/{candidateId}/interview-sessions")
-    public ApiResponse<CandidateHistoryResponse> candidateHistory(@PathVariable String candidateId) {
+    public ApiResponse<CandidateHistoryResponse> candidateHistory(
+            @PathVariable String candidateId,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int pageSize) {
         /* 委托 application 层查询候选人历史。 */
-        return ApiResponse.success(InterviewViewMapper.toCandidateHistoryResponse(interviewSessionApplicationService.candidateHistory(candidateId)));
+        return ApiResponse.success(InterviewViewMapper.toCandidateHistoryResponse(interviewSessionApplicationService.candidateHistory(candidateId, page, pageSize)));
     }
 
     /*

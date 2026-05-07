@@ -6,6 +6,7 @@ import org.example.ai_interview.common.security.SecurityUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
 import java.util.Map;
 
 /*
@@ -94,6 +95,30 @@ public class TenantRuntimeConfigService {
 
         /* 解析 JSON 并返回策略 Map */
         return parseJson(json);
+    }
+
+    /*
+     * 加载租户级 AI Provider 策略（强类型）。
+     *
+     * @return 策略对象，未配置时返回 null
+     */
+    public TenantAiProviderPolicy loadAiProviderPolicy() {
+        Map<String, Object> policy = getAiProviderPolicy();
+        if (policy.isEmpty()) {
+            return null;
+        }
+
+        String primary = null;
+        if (policy.get("primaryProviderCode") instanceof String s) {
+            primary = s;
+        }
+
+        List<String> fallbacks = List.of();
+        if (policy.get("fallbackProviderCodes") instanceof List<?> list) {
+            fallbacks = list.stream().map(String::valueOf).toList();
+        }
+
+        return new TenantAiProviderPolicy(primary, fallbacks);
     }
 
     /*

@@ -113,6 +113,7 @@ public final class AdminViewMapper {
         response.setTemplateName(entity.getTemplateName());
         response.setJobRole(entity.getJobRole());
         response.setSeniorityLevel(entity.getSeniorityLevel());
+        response.setStrategyJson(entity.getStrategyJson());
         response.setPromptProfile(entity.getPromptProfile());
         response.setStatus(entity.getStatus());
         response.setCreatedAt(entity.getCreatedAt());

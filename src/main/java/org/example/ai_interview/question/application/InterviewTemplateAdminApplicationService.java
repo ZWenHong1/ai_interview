@@ -77,6 +77,7 @@ public class InterviewTemplateAdminApplicationService {
         entity.setTenantId(SecurityUtils.currentTenantId());
         entity.setJobRole(request.getJobRole());
         entity.setSeniorityLevel(request.getSeniorityLevel());
+        entity.setStrategyJson(request.getStrategyJson());
         entity.setPromptProfile(request.getPromptProfile());
         entity.setStatus(request.getStatus());
         interviewTemplateMapper.insert(entity);
@@ -94,6 +95,7 @@ public class InterviewTemplateAdminApplicationService {
         entity.setTemplateName(request.getTemplateName());
         entity.setJobRole(request.getJobRole());
         entity.setSeniorityLevel(request.getSeniorityLevel());
+        entity.setStrategyJson(request.getStrategyJson());
         entity.setPromptProfile(request.getPromptProfile());
         entity.setStatus(request.getStatus());
         interviewTemplateMapper.updateById(entity);
