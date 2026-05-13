@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.ai_interview.ai.application.FollowUpGenerationContext;
 import org.example.ai_interview.ai.application.InterviewPromptFactory;
 import org.example.ai_interview.ai.application.ProviderChatGateway;
+import org.example.ai_interview.ai.application.ProviderConfigSupport;
 import org.example.ai_interview.ai.application.ProviderHealthResult;
 import org.example.ai_interview.ai.application.ProviderRuntimeConfig;
 import org.example.ai_interview.ai.application.ReportGenerationContext;
@@ -19,14 +20,21 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Flux;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /*
@@ -60,6 +68,11 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
     private final ObjectMapper objectMapper;
 
     /*
+     * WebClient 构造器。
+     */
+    private final WebClient.Builder webClientBuilder;
+
+    /*
      * 构造 OpenAI 兼容网关。
      *
      * @param interviewPromptFactory Prompt 工厂
@@ -67,13 +80,17 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
      */
     public OpenAiCompatibleProviderChatGateway(
             InterviewPromptFactory interviewPromptFactory,
-            ObjectMapper objectMapper
+            ObjectMapper objectMapper,
+            WebClient.Builder webClientBuilder
     ) {
         /* 保存 Prompt 工厂依赖。 */
         this.interviewPromptFactory = interviewPromptFactory;
 
         /* 保存 JSON 映射器依赖。 */
         this.objectMapper = objectMapper;
+
+        /* 保存 WebClient 构造器依赖。 */
+        this.webClientBuilder = webClientBuilder;
     }
 
     @Override
@@ -115,6 +132,10 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
 
     @Override
     public String generateFollowUp(ProviderRuntimeConfig providerRuntimeConfig, FollowUpGenerationContext context) {
+        if (ProviderConfigSupport.isXiaomiMimoCompatibleUrl(providerRuntimeConfig.baseUrl())) {
+            return generateXiaomiMimoFollowUp(providerRuntimeConfig, context);
+        }
+
         /* 构造追问 Prompt。 */
         Prompt prompt = new Prompt(
                 new SystemMessage(interviewPromptFactory.buildFollowUpSystemPrompt(context)),
@@ -152,6 +173,10 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
 
     @Override
     public Flux<String> streamFollowUp(ProviderRuntimeConfig providerRuntimeConfig, FollowUpGenerationContext context) {
+        if (ProviderConfigSupport.isXiaomiMimoCompatibleUrl(providerRuntimeConfig.baseUrl())) {
+            return streamXiaomiMimoFollowUp(providerRuntimeConfig, context);
+        }
+
         /* 构造追问 Prompt。 */
         Prompt prompt = new Prompt(
                 new SystemMessage(interviewPromptFactory.buildFollowUpSystemPrompt(context)),
@@ -194,6 +219,10 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
 
     @Override
     public StructuredInterviewReport generateReport(ProviderRuntimeConfig providerRuntimeConfig, ReportGenerationContext context) {
+        if (ProviderConfigSupport.isXiaomiMimoCompatibleUrl(providerRuntimeConfig.baseUrl())) {
+            return generateXiaomiMimoReport(providerRuntimeConfig, context);
+        }
+
         /* 构造报告 Prompt。 */
         Prompt prompt = new Prompt(
                 new SystemMessage(interviewPromptFactory.buildReportSystemPrompt(context)),
@@ -265,6 +294,206 @@ public class OpenAiCompatibleProviderChatGateway implements ProviderChatGateway 
         requestFactory.setConnectTimeout((int) Duration.ofSeconds(timeoutSeconds).toMillis());
         requestFactory.setReadTimeout((int) Duration.ofSeconds(timeoutSeconds).toMillis());
         return RestClient.builder().requestFactory(requestFactory);
+    }
+
+    private String generateXiaomiMimoFollowUp(ProviderRuntimeConfig providerRuntimeConfig, FollowUpGenerationContext context) {
+        Map<String, Object> requestBody = buildOpenAiCompatibleRequest(
+                providerRuntimeConfig,
+                interviewPromptFactory.buildFollowUpSystemPrompt(context),
+                interviewPromptFactory.buildFollowUpUserPrompt(context),
+                false
+        );
+
+        try {
+            if (providerRuntimeConfig.logRequests()) {
+                log.info("ai.provider.request provider={} type=followup_raw sessionId={} recentMessages={}",
+                        providerRuntimeConfig.providerCode(),
+                        context.sessionId(),
+                        context.recentMessages().size());
+            }
+
+            String responseBody = buildRawWebClient(providerRuntimeConfig)
+                    .post()
+                    .uri(ProviderConfigSupport.resolveChatCompletionsUrl(providerRuntimeConfig.baseUrl()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(providerRuntimeConfig.timeoutSeconds()))
+                    .block();
+
+            String content = extractOpenAiCompatibleMessageText(responseBody);
+            if (!StringUtils.hasText(content)) {
+                throw new BusinessException("LLM_PROVIDER_UNAVAILABLE", providerRuntimeConfig.providerCode() + " 未返回有效追问内容", HttpStatus.SERVICE_UNAVAILABLE);
+            }
+            return content.trim();
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new BusinessException("LLM_PROVIDER_UNAVAILABLE", providerRuntimeConfig.providerCode() + " 追问生成失败: " + exception.getMessage(), HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private Flux<String> streamXiaomiMimoFollowUp(ProviderRuntimeConfig providerRuntimeConfig, FollowUpGenerationContext context) {
+        Map<String, Object> requestBody = buildOpenAiCompatibleRequest(
+                providerRuntimeConfig,
+                interviewPromptFactory.buildFollowUpSystemPrompt(context),
+                interviewPromptFactory.buildFollowUpUserPrompt(context),
+                true
+        );
+
+        if (providerRuntimeConfig.logRequests()) {
+            log.info("ai.provider.request provider={} type=stream_followup_raw sessionId={} recentMessages={}",
+                    providerRuntimeConfig.providerCode(),
+                    context.sessionId(),
+                    context.recentMessages().size());
+        }
+
+        return buildRawWebClient(providerRuntimeConfig)
+                .post()
+                .uri(ProviderConfigSupport.resolveChatCompletionsUrl(providerRuntimeConfig.baseUrl()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_EVENT_STREAM)
+                .bodyValue(requestBody)
+                .retrieve()
+                .bodyToFlux(new ParameterizedTypeReference<org.springframework.http.codec.ServerSentEvent<String>>() {
+                })
+                .map(org.springframework.http.codec.ServerSentEvent::data)
+                .filter(StringUtils::hasText)
+                .flatMap(this::extractOpenAiCompatibleStreamDelta)
+                .filter(StringUtils::hasText)
+                .timeout(Duration.ofSeconds(providerRuntimeConfig.timeoutSeconds()))
+                .doOnSubscribe(subscription -> log.info("ai.provider.stream.subscribe provider={} model={}",
+                        providerRuntimeConfig.providerCode(), providerRuntimeConfig.modelName()))
+                .onErrorMap(exception -> exception instanceof BusinessException
+                        ? exception
+                        : new BusinessException(
+                        "LLM_PROVIDER_UNAVAILABLE",
+                        providerRuntimeConfig.providerCode() + " 流式追问生成失败: " + exception.getMessage(),
+                        HttpStatus.SERVICE_UNAVAILABLE
+                ));
+    }
+
+    private StructuredInterviewReport generateXiaomiMimoReport(ProviderRuntimeConfig providerRuntimeConfig, ReportGenerationContext context) {
+        Map<String, Object> requestBody = buildOpenAiCompatibleRequest(
+                providerRuntimeConfig,
+                interviewPromptFactory.buildReportSystemPrompt(context),
+                interviewPromptFactory.buildReportUserPrompt(context),
+                false
+        );
+
+        try {
+            if (providerRuntimeConfig.logRequests()) {
+                log.info("ai.provider.request provider={} type=report_raw sessionId={} messages={}",
+                        providerRuntimeConfig.providerCode(),
+                        context.sessionId(),
+                        context.messages().size());
+            }
+
+            String responseBody = buildRawWebClient(providerRuntimeConfig)
+                    .post()
+                    .uri(ProviderConfigSupport.resolveChatCompletionsUrl(providerRuntimeConfig.baseUrl()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(requestBody)
+                    .retrieve()
+                    .bodyToMono(String.class)
+                    .timeout(Duration.ofSeconds(providerRuntimeConfig.timeoutSeconds()))
+                    .block();
+
+            String content = extractOpenAiCompatibleMessageText(responseBody);
+            if (!StringUtils.hasText(content)) {
+                throw new BusinessException("LLM_PROVIDER_UNAVAILABLE", providerRuntimeConfig.providerCode() + " 未返回结构化报告内容", HttpStatus.SERVICE_UNAVAILABLE);
+            }
+            return objectMapper.readValue(cleanJson(content), StructuredInterviewReport.class);
+        } catch (BusinessException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new BusinessException("LLM_PROVIDER_UNAVAILABLE", providerRuntimeConfig.providerCode() + " 报告生成失败: " + exception.getMessage(), HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private Map<String, Object> buildOpenAiCompatibleRequest(
+            ProviderRuntimeConfig providerRuntimeConfig,
+            String systemPrompt,
+            String userPrompt,
+            boolean stream
+    ) {
+        Map<String, Object> requestBody = new LinkedHashMap<>();
+        requestBody.put("model", providerRuntimeConfig.modelName());
+        requestBody.put("stream", stream);
+        requestBody.put("temperature", 0.2d);
+        requestBody.put("messages", java.util.List.of(
+                Map.of("role", "system", "content", systemPrompt),
+                Map.of("role", "user", "content", userPrompt)
+        ));
+        return requestBody;
+    }
+
+    private WebClient buildRawWebClient(ProviderRuntimeConfig providerRuntimeConfig) {
+        WebClient.Builder builder = webClientBuilder.clone()
+                .defaultHeader(HttpHeaders.AUTHORIZATION, "Bearer " + providerRuntimeConfig.apiKey())
+                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
+        if (ProviderConfigSupport.isXiaomiMimoCompatibleUrl(providerRuntimeConfig.baseUrl())) {
+            builder.defaultHeader("api-key", providerRuntimeConfig.apiKey());
+        }
+        return builder.build();
+    }
+
+    private String extractOpenAiCompatibleMessageText(String responseBody) {
+        try {
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(responseBody);
+            com.fasterxml.jackson.databind.JsonNode choices = root.path("choices");
+            if (!choices.isArray() || choices.size() == 0) {
+                return "";
+            }
+            com.fasterxml.jackson.databind.JsonNode message = choices.get(0).path("message");
+            return preferredText(message.path("content"), message.path("reasoning_content"));
+        } catch (Exception exception) {
+            throw new BusinessException("LLM_PROVIDER_UNAVAILABLE", "openai 兼容响应解析失败: " + exception.getMessage(), HttpStatus.SERVICE_UNAVAILABLE);
+        }
+    }
+
+    private Flux<String> extractOpenAiCompatibleStreamDelta(String eventData) {
+        try {
+            if ("[DONE]".equals(eventData.trim())) {
+                return Flux.empty();
+            }
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(eventData);
+            com.fasterxml.jackson.databind.JsonNode choices = root.path("choices");
+            if (!choices.isArray() || choices.size() == 0) {
+                return Flux.empty();
+            }
+            com.fasterxml.jackson.databind.JsonNode delta = choices.get(0).path("delta");
+            String text = preferredText(delta.path("content"), delta.path("reasoning_content"));
+            return text.isBlank() ? Flux.empty() : Flux.just(text);
+        } catch (Exception exception) {
+            return Flux.error(new BusinessException("LLM_PROVIDER_UNAVAILABLE", "openai 兼容流响应解析失败: " + exception.getMessage(), HttpStatus.SERVICE_UNAVAILABLE));
+        }
+    }
+
+    private String preferredText(com.fasterxml.jackson.databind.JsonNode primaryNode, com.fasterxml.jackson.databind.JsonNode fallbackNode) {
+        String primaryText = readNodeText(primaryNode);
+        return primaryText.isBlank() ? readNodeText(fallbackNode) : primaryText;
+    }
+
+    private String readNodeText(com.fasterxml.jackson.databind.JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return "";
+        }
+        if (node.isTextual()) {
+            return node.asText("");
+        }
+        if (!node.isArray()) {
+            return "";
+        }
+        java.util.List<String> parts = new ArrayList<>();
+        for (com.fasterxml.jackson.databind.JsonNode item : node) {
+            String text = item.isTextual() ? item.asText("") : item.path("text").asText("");
+            if (!text.isBlank()) {
+                parts.add(text);
+            }
+        }
+        return String.join("", parts);
     }
 
     /*
